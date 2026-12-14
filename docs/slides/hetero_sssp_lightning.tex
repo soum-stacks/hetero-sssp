@@ -1,0 +1,338 @@
+% =============================================================================
+%  Hetero-SSSP -- HiPC 2026 poster lightning talk (Poster_45)
+%  3 slides, 16:9, no animations, 2 minutes (hook 0:30 | core 1:00 | takeaway 0:30)
+%
+%  Same look as the course presentation (Madrid theme, light-pink background,
+%  IISc blue), with every text at least 12 pt. A 16:9 beamer page is 160 mm wide,
+%  so 12 pt here is as big on screen as 25 pt on a 13.33-inch PowerPoint slide:
+%  this meets the organisers' 24 pt minimum. Do not use \small, \footnotesize,
+%  \scriptsize or \tiny anywhere.
+%
+%  Compile:  xelatex hetero_sssp_lightning.tex   (Arial; Liberation Sans if Arial is missing)
+%      or:   pdflatex hetero_sssp_lightning.tex  (Helvetica, the font Arial copies)
+%  Single file: no images or other files needed. Works on Overleaf too.
+% =============================================================================
+\documentclass[12pt,aspectratio=169]{beamer}
+
+% --- Theme and colours (same as the course presentation) ---------------------
+\usetheme{Madrid}
+\definecolor{lightpink}{RGB}{255, 230, 235}
+\definecolor{iiscblue}{RGB}{0, 51, 102}
+\definecolor{iiscorange}{RGB}{255, 153, 51}
+\definecolor{goalgreen}{RGB}{46, 139, 87}
+\definecolor{realityred}{RGB}{178, 34, 34}
+\definecolor{cpupurple}{RGB}{110, 84, 170}
+\definecolor{roadblue}{RGB}{61, 124, 201}
+\definecolor{otherbar}{RGB}{125, 131, 141}
+
+\setbeamercolor{background canvas}{bg=lightpink}
+\setbeamercolor{structure}{fg=iiscblue}
+\setbeamercolor{title}{fg=iiscblue}
+\setbeamercolor{palette primary}{bg=iiscblue, fg=white}
+\setbeamercolor{palette secondary}{bg=iiscblue!80, fg=white}
+\setbeamercolor{palette tertiary}{bg=iiscblue!60, fg=white}
+\setbeamertemplate{navigation symbols}{}
+\setbeamersize{text margin left=6mm, text margin right=6mm}
+\setbeamerfont{frametitle}{size=\large, series=\bfseries}
+\setbeamerfont{block title}{size=\normalsize, series=\bfseries}
+\setbeamertemplate{itemize items}[circle]
+\setlength{\leftmargini}{1.1em}
+\newenvironment{tight}{\begin{itemize}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}}{\end{itemize}}
+\newcommand{\drawbox}[1]{\parbox[c][13mm][c]{\linewidth}{\centering #1}}
+\newcommand{\sep}{\ \textperiodcentered\ }
+
+% --- Font: Arial ---------------------------------------------------------------
+\usepackage{iftex}
+\ifPDFTeX
+  \usepackage[T1]{fontenc}
+  \usepackage[utf8]{inputenc}
+  \usepackage[scaled=0.92]{helvet}
+\else
+  \usepackage{fontspec}
+  \IfFontExistsTF{Arial}{\setsansfont{Arial}}{%
+    \IfFontExistsTF{Liberation Sans}{\setsansfont{Liberation Sans}}{}}
+\fi
+\renewcommand{\familydefault}{\sfdefault}
+
+\usepackage{amsmath, amssymb, tcolorbox, tikz, pgfplots, booktabs, colortbl}
+\hypersetup{colorlinks=false, pdfborder={0 0 0}}
+\usetikzlibrary{shapes.geometric, arrows.meta, positioning, calc, backgrounds, fit}
+\pgfplotsset{compat=1.16}
+
+% --- Footline: Madrid's three boxes, with text at 12 pt -------------------------
+\setbeamerfont{footline}{size=\normalsize}
+\setbeamerfont{author in head/foot}{size=\normalsize}
+\setbeamerfont{title in head/foot}{size=\normalsize}
+\setbeamerfont{date in head/foot}{size=\normalsize}
+\setbeamertemplate{footline}{%
+  \leavevmode\hbox{%
+    \begin{tikzpicture}[remember picture, overlay]\chipnode\end{tikzpicture}%
+    \begin{beamercolorbox}[wd=.17\paperwidth,ht=2.2ex,dp=0.8ex,center]{author in head/foot}%
+      Poster\_45\end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.53\paperwidth,ht=2.2ex,dp=0.8ex,center]{title in head/foot}%
+      \href{https://github.com/soum-stacks/hetero-sssp}{github.com/soum-stacks/hetero-sssp}\end{beamercolorbox}%
+    \begin{beamercolorbox}[wd=.30\paperwidth,ht=2.2ex,dp=0.8ex,right]{date in head/foot}%
+      HiPC 2026\hspace{1.5em}\insertframenumber{} / \inserttotalframenumber\hspace*{2ex}\end{beamercolorbox}}}
+
+% --- The "Poster_45" chip in the top-right corner of every slide (drawn with the footline, on top) ---
+\newcommand{\chipnode}{\node[anchor=north east, fill=iiscorange, text=white, rounded corners=2pt,
+    font=\normalsize\bfseries, inner sep=3pt] at ($(current page.north east)+(-3mm,-1.6mm)$) {Poster\_45};}
+
+
+% --- TikZ styles (from the course presentation, at 12 pt) ------------------------
+\tikzset{
+  >=Stealth,
+  flow/.style={->, thick, iiscblue!70},
+  stepbox/.style={rectangle, rounded corners=3pt, draw=#1, fill=#1!12, very thick, align=center,
+                  font=\normalsize, inner sep=3pt, minimum height=9mm},
+  stepbox/.default=iiscblue,
+  decide/.style={diamond, aspect=2.6, draw=iiscorange, fill=iiscorange!25, very thick, align=center,
+                 font=\normalsize\bfseries, inner sep=0.5pt},
+}
+
+\tcbset{statbox/.style={colback=white, colframe=iiscblue, boxrule=0.6pt, arc=3pt, halign=center,
+  left=0.5mm, right=0.5mm, top=0.4mm, bottom=0.4mm, before skip=0pt, after skip=0pt, equal height group=stats}}
+
+\title[Hetero-SSSP]{Hetero-SSSP: Topology-Aware and Phase-Adaptive GPU--CPU Hybrid Shortest Paths}
+\author[Sharma, Samanta, Vadhiyar]{Soumi Sharma \and Moupriya Samanta \and Sathish S Vadhiyar}
+\institute[IISc]{Department of Computational and Data Sciences, Indian Institute of Science, Bangalore}
+\date{HiPC 2026}
+
+\begin{document}
+
+% =============================================================================
+% Slide 1 -- THE HOOK (0:00-0:30)
+% Say: "Hello, I'm Soumi Sharma from IISc, presenting Hetero-SSSP, poster 45.
+%  Shortest-path search finds the cheapest route from one vertex to all others.
+%  GPU libraries such as Gunrock use one fixed strategy for every graph. But road
+%  maps, with long thin paths, and social networks, with short paths and huge hubs,
+%  need opposite settings, and the biggest graphs do not even fit in GPU memory."
+% =============================================================================
+\begin{frame}
+  \vspace*{-1mm}%
+  {\large\bfseries\color{iiscblue}Hetero-SSSP: Topology-Aware and Phase-Adaptive\\GPU--CPU Hybrid Shortest Paths\par}
+  \vspace{1.5mm}
+  \textbf{Soumi Sharma\sep Moupriya Samanta\sep Sathish S Vadhiyar}\par
+  \textit{Dept.\ of Computational and Data Sciences, IISc Bangalore}\par
+  \vspace{1.2mm}
+  \textbf{\color{realityred}The trap:} Gunrock uses \textbf{one fixed strategy}, but graphs differ:\par
+  \vspace{0.8mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.325\textwidth}
+      \begin{block}{Road maps}
+        \centering\drawbox{%
+        \begin{tikzpicture}[x=1mm, y=1mm, v/.style={circle, fill=roadblue!45, inner sep=0pt, minimum size=1.5mm}]
+          % a sparse road mesh: 7 x 3 junctions, some roads missing
+          \foreach \i in {0,...,6} \foreach \j in {0,1,2} \node[v] (n\i\j) at (\i*6.5, \j*5) {};
+          \foreach \i/\j in {0/0,1/0,2/0,3/0,4/0,5/0, 0/1,2/1,3/1,5/1, 0/2,1/2,2/2,4/2,5/2}
+            {\pgfmathtruncatemacro{\k}{\i+1}\draw[roadblue!50] (n\i\j) -- (n\k\j);}
+          \foreach \i/\j in {0/0,1/1,2/0,3/1,4/0,4/1,6/0,6/1,1/0,5/1}
+            {\pgfmathtruncatemacro{\k}{\j+1}\draw[roadblue!50] (n\i\j) -- (n\i\k);}
+          % the shortest path from s winds across the whole map
+          \draw[roadblue, line width=1.6pt] (n02) -- (n12) -- (n22) -- (n21) -- (n31) -- (n30) -- (n40) -- (n41)
+            -- (n51) -- (n52) -- (n62);
+          \node[circle, fill=iiscorange, inner sep=0pt, minimum size=2.6mm] at (n02) {};
+          \node[circle, fill=realityred, inner sep=0pt, minimum size=2.6mm] at (n62) {};
+        \end{tikzpicture}}\par\raggedright
+        \begin{tight}
+          \item long, thin paths
+          \item best: \textbf{wide} $\Delta$
+        \end{tight}
+      \end{block}
+    \end{column}
+    \begin{column}{0.325\textwidth}
+      \begin{block}{Social / web}
+        \centering\drawbox{%
+        \begin{tikzpicture}[x=1mm, y=1mm, v/.style={circle, fill=iiscorange!45, inner sep=0pt, minimum size=1.4mm}]
+          \coordinate (s) at (0,0); \coordinate (h1) at (13,3.5); \coordinate (h2) at (-12,-1);
+          \foreach \a in {0,24,...,359} \draw[iiscorange!45] (s) -- ++(\a:5.5) node[v] {};
+          \foreach \a in {-60,-25,...,90} \draw[iiscorange!45] (h1) -- ++(\a:4.5) node[v] {};
+          \foreach \a in {110,145,...,280} \draw[iiscorange!45] (h2) -- ++(\a:4.5) node[v] {};
+          \draw[iiscorange!45] (h1) -- (h2);
+          % every vertex is a hop or two away
+          \draw[iiscorange!80!black, line width=1.6pt] (s) -- (h1) -- ++(-25:4.5);
+          \node[circle, fill=iiscorange!80!black, inner sep=0pt, minimum size=3.2mm] at (h1) {};
+          \node[circle, fill=iiscorange!80!black, inner sep=0pt, minimum size=3.2mm] at (h2) {};
+          \node[circle, fill=iiscorange, draw=white, inner sep=0pt, minimum size=3.2mm] at (s) {};
+          \node[circle, fill=realityred, inner sep=0pt, minimum size=2.2mm] at ($(h1)+(-25:4.5)$) {};
+        \end{tikzpicture}}\par\raggedright
+        \begin{tight}
+          \item few hops, huge hubs
+          \item best: \textbf{narrow} $\Delta$
+        \end{tight}
+      \end{block}
+    \end{column}
+    \begin{column}{0.325\textwidth}
+      \begin{block}{Huge graphs}
+        \centering\drawbox{%
+        \begin{tikzpicture}[x=1mm, y=1mm, font=\normalsize\bfseries]
+          \fill[cpupurple, rounded corners=1pt] (0,6.2) rectangle (40,11.8);
+          \node[text=white] at (20,9) {graph: 34 GB};
+          \fill[goalgreen, rounded corners=1pt] (0,0) rectangle (40*24/34,5.6);
+          \node[text=white] at (40*12/34,2.8) {GPU: 24 GB};
+          \draw[realityred, very thick, dashed, fill=realityred!12] (40*24/34+0.6,0) rectangle (40,5.6);
+          \draw[realityred, very thick] ($(40*29/34,2.8)+(-1.6,-1.6)$) -- ++(3.2,3.2) ($(40*29/34,2.8)+(-1.6,1.6)$) -- ++(3.2,-3.2);
+        \end{tikzpicture}}\par\raggedright
+        \begin{tight}
+          \item rmat27: 4.2 B edges
+          \item Gunrock can't load it
+        \end{tight}
+      \end{block}
+    \end{column}
+  \end{columns}
+  \vspace{0.6mm}
+  \begin{tcolorbox}[colback=iiscorange!8, colframe=iiscblue, boxrule=0.6pt, arc=3pt, left=1.5mm, right=1.5mm, top=0.3mm, bottom=0.3mm]
+    \centering\color{iiscblue}
+    \textbf{Goal:} adapt to each graph, beat Gunrock on all, exact answers.
+  \end{tcolorbox}
+\end{frame}
+
+% =============================================================================
+% Slide 2 -- THE CORE: APPROACH (0:30-1:30)
+% Say: "Our idea: look first, then adapt. On the CPU, a 0.2-millisecond probe
+%  explores a small part of the graph and decides if it is road-like or social-like.
+%  That picks a wide or a narrow starting window, delta. Then the GPU loops: it
+%  relaxes every vertex in the current distance window until the window is empty,
+%  giving vertices with long edge lists more threads. It then adapts delta from the
+%  work it just measured: shrink it if work was repeated, grow it if the GPU sat
+%  idle. When the graph is too big for the GPU, short edge lists live on the GPU
+%  and long ones stay in CPU memory, read over PCIe. A final check proves every
+%  distance exact."
+% =============================================================================
+\begin{frame}{How it works: look first, then adapt}
+  \centering\vspace*{-2.5mm}
+  \begin{tikzpicture}[x=1mm, y=1mm]
+    % ---- left: look first (CPU) ----
+    \node[anchor=north west, font=\normalsize\bfseries, text=cpupurple] at (0,0) {\textcircled{\raisebox{-0.2pt}{1}} Look first (CPU)};
+    \node[stepbox=cpupurple, text width=40mm, minimum height=7mm, inner sep=1.5pt] (probe) at (22,-9.5) {\textbf{Probe}: 0.2 ms};
+    \node[decide] (dec) at (22,-19.5) {Road or\\social?};
+    \node[stepbox=roadblue, text width=18mm, inner sep=1.5pt] (road) at (10.5,-31.5) {\textbf{Road}\\wide $\Delta$};
+    \node[stepbox=iiscorange, text width=19mm, inner sep=1.5pt] (soc) at (33.5,-31.5) {\textbf{Social}\\narrow $\Delta$};
+    \draw[flow] (probe) -- (dec);
+    \draw[flow] (dec.west) -| (road.north);
+    \draw[flow] (dec.east) -| (soc.north);
+    \draw[thick, iiscblue!70] (road.south) -- ++(0,-2.5) -| (soc.south);
+
+    % ---- right: adapt while searching (GPU) ----
+    \fill[goalgreen!8, draw=goalgreen!60, rounded corners=4pt] (50,-1) rectangle (148,-40.5);
+    \node[anchor=north west, font=\normalsize\bfseries, text=goalgreen!60!black] at (51.5,-1.5) {\textcircled{\raisebox{-0.2pt}{2}} Adapt while searching (GPU)};
+    \node[stepbox=goalgreen, fill=white, text width=30mm, inner sep=1.5pt] (relax) at (70,-15) {\textbf{Relax} the\\window until\\it is empty};
+    \node[stepbox=goalgreen, fill=white, text width=42mm, inner sep=1.5pt] (adapt) at (119,-15) {\textbf{Adapt} $\Delta$\\repeated work: $\times0.8$\\GPU idle: $\times1.25$};
+    \node[decide] (left) at (107,-31.5) {Any\\left?};
+    \node[stepbox=realityred, fill=realityred, text=white, text width=15mm, inner sep=1.5pt] (done) at (137.5,-31.5) {\textbf{Exact}\\\checkmark};
+    \draw[flow] (relax) -- (adapt);
+    \draw[flow] (adapt.south -| left.north) -- (left.north);
+    \draw[flow] (left) -- node[above, font=\normalsize\itshape] {no} (done);
+    \draw[flow] (left.west) -- node[above, font=\normalsize\itshape] {yes} (70,-31.5) -- (relax.south);
+    \draw[flow] (soc.south) ++(0,-2.5) -| (47.5,-15) -- (relax.west);
+  \end{tikzpicture}
+
+  \vspace{0.3mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Threads per vertex, by its edges $d$}
+        \centering
+        \begin{tikzpicture}[x=1mm, y=1mm, font=\normalsize]
+          % bigger vertices (more edges) get more threads
+          \foreach \x/\n/\r/\lab/\who in {8/16/2.6/{$\ge$32K}/GPU, 26/10/2.1/{$\ge$512}/block, 44/6/1.7/{$\ge$32}/warp, 61/3/1.3/{$<$32}/thread} {
+            \foreach \k in {1,...,\n} \draw[goalgreen!70] (\x,4.6) -- ++({180*(\k-0.5)/\n}:3.8);
+            \node[circle, fill=goalgreen, inner sep=0pt, minimum size=\r mm] at (\x,4.6) {};
+            \node[anchor=north, inner sep=0.5pt] at (\x,2.6) {\lab};
+            \node[anchor=north, inner sep=0.5pt, font=\normalsize\bfseries, text=iiscblue] at (\x,-2.4) {\who};
+          }
+        \end{tikzpicture}
+      \end{block}
+    \end{column}
+    \begin{column}{0.49\textwidth}
+      \begin{block}{Bigger than GPU memory}
+        \centering
+        \begin{tikzpicture}[x=1mm, y=1mm, font=\normalsize\bfseries]
+          % GPU: many short edge lists, packed; CPU: few long ones, read over PCIe
+          \draw[goalgreen, very thick, fill=goalgreen!10, rounded corners=2pt] (0,0) rectangle (29,12);
+          \node[anchor=north, text=goalgreen!60!black] at (14.5,12) {GPU: short};
+          \foreach \k/\h in {0/4,1/2.5,2/5,3/3,4/2,5/4.5,6/3.5,7/2,8/5,9/3,10/2.5,11/4}
+            \fill[goalgreen] (2+\k*2.15,1.2) rectangle ++(1.5,{0.8*\h});
+          \draw[cpupurple, very thick, fill=cpupurple!10, rounded corners=2pt] (41,0) rectangle (70,12);
+          \node[anchor=north, text=cpupurple] at (55.5,12) {CPU: long};
+          \fill[cpupurple] (43,5.4) rectangle (68,7); \fill[cpupurple] (43,3) rectangle (64,4.6); \fill[cpupurple] (43,0.8) rectangle (66.5,2.4);
+          \draw[<-, very thick, iiscblue, >=Stealth] (29.6,3.8) -- (40.4,3.8);
+          \node[text=iiscblue, font=\normalsize] at (35,7.2) {PCIe};
+        \end{tikzpicture}
+      \end{block}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+% =============================================================================
+% Slide 3 -- FINDINGS AND TAKEAWAY (1:30-2:00)
+% Say: "On twelve graphs Hetero-SSSP beats Gunrock on every one: 3.25 times on
+%  average, up to 16.5 times on the USA road map, and it beats every fixed-setting
+%  method too, with no hand tuning. On a 34-gigabyte graph, one query takes 1.15
+%  seconds on a 24-gigabyte GPU, 1.9 times faster than HyTGraph. So: adapting to
+%  the graph beats any fixed strategy. Please visit poster 45. Thank you."
+% =============================================================================
+\begin{frame}{Results: faster on every graph}
+  \vspace*{-3mm}%
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[statbox]
+        {\LARGE\bfseries\color{realityred}3.25$\times$}\\faster than Gunrock
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[statbox]
+        {\LARGE\bfseries\color{realityred}12 / 12}\\graphs: we win all
+      \end{tcolorbox}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \begin{tcolorbox}[statbox]
+        {\LARGE\bfseries\color{realityred}1.9--3.2$\times$}\\vs out-of-core tools
+      \end{tcolorbox}
+    \end{column}
+  \end{columns}
+
+  \vspace{1mm}
+  {\color{iiscblue}\textbf{Setup:} RTX A5000 (24 GB)\sep 5 road + 7 social/web/R-MAT graphs\par}
+  \vspace{-0.5mm}
+  \begin{columns}[T,onlytextwidth]
+    \begin{column}{0.43\textwidth}
+      \begin{block}{Speedup (geo-mean, 12 graphs)}%
+        % each fixed method at its best common setting
+        \begin{tabular}{@{}l@{\hspace{2mm}}r@{}}
+          Gunrock (max 16.5$\times$)  & \textbf{3.25$\times$} \\
+          $\Delta$-step, $\Delta$=2   & 2.17$\times$ \\
+          $\Delta^*$-step, $\Delta$=2 & 2.64$\times$ \\
+          $p$-step, $p$=$2^{16}$     & 2.63$\times$ \\
+          best other, per graph     & \textbf{1.89$\times$} \\
+        \end{tabular}
+      \end{block}
+    \end{column}
+    \begin{column}{0.55\textwidth}
+      \begin{block}{vs out-of-core tools, rmat25--27}
+        \centering
+        \begin{tikzpicture}
+          \begin{axis}[
+              ybar, bar width=2.3mm, scale only axis, width=40mm, height=19mm, ymin=0, ymax=10, enlarge x limits=0.2,
+              symbolic x coords={rmat25, rmat26, rmat27}, xtick=data, xticklabels={rmat25, 26, 27}, yticklabel style={xshift=1mm}, legend cell align=left, ytick={0,5,10}, yticklabel={\pgfmathprintnumber{\tick}\,s},
+              axis x line*=bottom, axis y line*=left, tick style={draw=none}, ticklabel style={font=\normalsize},
+              ymajorgrids, grid style={iiscblue!15}, area legend,
+              legend style={at={(1.03,0.5)}, anchor=west, draw=none, fill=none, font=\normalsize, row sep=-0.6mm},
+              clip=false]
+            \addplot[fill=goalgreen, draw=none]   coordinates {(rmat25,0.228) (rmat26,0.441) (rmat27,1.150)};
+            \addplot[fill=otherbar!55, draw=none] coordinates {(rmat25,0.613) (rmat26,1.402) (rmat27,2.185)};
+            \addplot[fill=otherbar!80, draw=none] coordinates {(rmat25,0.925) (rmat26,1.891) (rmat27,3.344)};
+            \addplot[fill=otherbar!40!black, draw=none] coordinates {(rmat25,1.154) (rmat26,2.413) (rmat27,9.179)};
+            \legend{\textbf{Ours}, HyTGraph, EMOGI, Subway}
+          \end{axis}
+        \end{tikzpicture}
+      \end{block}
+    \end{column}
+  \end{columns}
+
+  \vspace{0.5mm}
+  \begin{tcolorbox}[before skip=0.5mm, after skip=0pt, colback=iiscblue, colframe=iiscblue, coltext=white, arc=3pt, halign=center, left=1mm, right=1mm, top=0.3mm, bottom=0.3mm]
+    \textbf{Adapting to the graph beats fixed strategies.\ Visit Poster\_45!}
+  \end{tcolorbox}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,23 @@
+GPU: NVIDIA RTX A5000  SMs=64  CC=8.6  mem=25.4 GB (free 25.2)  host threads=32
+[rmat] scale=26 ef=16 sym=1: n=67108864, generating 1073741824 edges
+[rmat] pass1 done (8405.1 ms), raw directed edges=2147475006 (17.18 GB)
+[mem] pinned+mapped host adjacency: 17.18 GB (4232.3 ms)
+[rmat] pass2 done (23958.4 ms)
+[rmat] CSR n=67108864 m=2103859294 (16.83 GB adjacency) in 35209.7 ms
+Graph rmat26_ef16: n=67108864 m=2103859294 (directed edges) avg_deg=31.35 max_deg=1002612 isolated=34300803 w=[0.100..1.000] mean 0.549  load 35219 ms, stats 7.0 ms
+Sources: 1264323
+Persistent executor: UNAVAILABLE (0 of max 0 blocks/SM x 0 SMs x 256 threads)
+
+=== rmat26_ef16  mem=device  src=1264323  class=SOCIAL depth=2 growth=152.75 leaves=0.26 probe=0.222 ms  mode=delta delta0=0.3935 par_lo=32768 red_hi=1.5 leafprune=1
+  GPU-BF                      702.273 ms  (min 702.139) steps=9 edges=4112.96M OK
+
+=== rmat26_ef16  mem=zerocopy  src=1264323  class=SOCIAL depth=2 growth=152.75 leaves=0.26 probe=0.206 ms  mode=delta delta0=0.3935 par_lo=32768 red_hi=1.5 leafprune=1
+  GPU-BF                     2826.740 ms  (min 2818.947) steps=9 edges=4112.65M OK
+
+=== rmat26_ef16  mem=uvm  src=1264323  class=SOCIAL depth=2 growth=152.75 leaves=0.26 probe=0.218 ms  mode=delta delta0=0.3935 par_lo=32768 red_hi=1.5 leafprune=1
+  GPU-BF                      701.872 ms  (min 701.664) steps=9 edges=4108.70M OK
+
+==== SUMMARY rmat26_ef16 (n=67108864, m=2103859294): mean over 1 sources of the median time ====
+  GPU-BF|device                           702.273 ms
+  GPU-BF|uvm                              701.872 ms
+  GPU-BF|zerocopy                        2826.740 ms

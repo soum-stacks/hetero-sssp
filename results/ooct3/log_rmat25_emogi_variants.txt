@@ -1,0 +1,42 @@
+[rmat] scale=25 ef=16 sym=1: n=33554432, generating 536870912 edges
+[rmat] pass1 done (3977.7 ms), raw directed edges=1073734862 (8.59 GB)
+[rmat] pass2 done (8386.3 ms)
+[rmat] CSR n=33554432 m=1047219254 (8.38 GB adjacency) in 13774.7 ms
+[EMOGI/sssp.cu] graph rmat25_ef16: n=33554432 m=1047219254  mem=zerocopy type=1  weights=round(w*1000)
+  EMOGI src=1264323 run 0: 8 iterations, 924.415 ms (warm-up)
+  certificate: OK (reached 17050999)
+  EMOGI src=1264323 run 1: 8 iterations, 923.028 ms
+  EMOGI src=1264323 run 2: 8 iterations, 923.288 ms
+  EMOGI src=1264323: median 923.288 ms over 2 runs (8 iterations)
+[rmat] scale=25 ef=16 sym=1: n=33554432, generating 536870912 edges
+[rmat] pass1 done (3980.2 ms), raw directed edges=1073734862 (8.59 GB)
+[rmat] pass2 done (8389.9 ms)
+[rmat] CSR n=33554432 m=1047219254 (8.38 GB adjacency) in 13802.8 ms
+[EMOGI/sssp.cu] graph rmat25_ef16: n=33554432 m=1047219254  mem=device type=2  weights=round(w*1000)
+  EMOGI src=1264323 run 0: 8 iterations, 275.675 ms (warm-up)
+  certificate: OK (reached 17050999)
+  EMOGI src=1264323 run 1: 8 iterations, 275.811 ms
+  EMOGI src=1264323 run 2: 8 iterations, 275.857 ms
+  EMOGI src=1264323: median 275.857 ms over 2 runs (8 iterations)
+[rmat] scale=25 ef=16 sym=1: n=33554432, generating 536870912 edges
+[rmat] pass1 done (3983.7 ms), raw directed edges=1073734862 (8.59 GB)
+[rmat] pass2 done (8393.6 ms)
+[rmat] CSR n=33554432 m=1047219254 (8.38 GB adjacency) in 13811.2 ms
+[EMOGI-float/sssp_float.cu] graph rmat25_ef16: n=33554432 m=1047219254  mem=zerocopy type=2  weights=round(w*1000)
+  EMOGI-float src=1264323 run 0: 8 iterations, 1388.534 ms (warm-up)
+[certify] 1441 violated edges, 127 reached vertices without a tight in-edge
+  certificate: WRONG (reached 17050526)
+  EMOGI-float src=1264323 run 1: 8 iterations, 1386.242 ms
+  EMOGI-float src=1264323 run 2: 8 iterations, 1388.413 ms
+  EMOGI-float src=1264323: median 1388.413 ms over 2 runs (8 iterations)
+[rmat] scale=25 ef=16 sym=1: n=33554432, generating 536870912 edges
+[rmat] pass1 done (3981.5 ms), raw directed edges=1073734862 (8.59 GB)
+[rmat] pass2 done (8392.9 ms)
+[rmat] CSR n=33554432 m=1047219254 (8.38 GB adjacency) in 13800.2 ms
+[EMOGI-float/sssp_float.cu] graph rmat25_ef16: n=33554432 m=1047219254  mem=device type=2  weights=round(w*1000)
+  EMOGI-float src=1264323 run 0: 8 iterations, 303.823 ms (warm-up)
+[certify] 1448 violated edges, 132 reached vertices without a tight in-edge
+  certificate: WRONG (reached 17050519)
+  EMOGI-float src=1264323 run 1: 8 iterations, 303.502 ms
+  EMOGI-float src=1264323 run 2: 8 iterations, 303.773 ms
+  EMOGI-float src=1264323: median 303.773 ms over 2 runs (8 iterations)

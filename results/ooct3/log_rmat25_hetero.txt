@@ -1,0 +1,21 @@
+GPU: NVIDIA RTX A5000  SMs=64  CC=8.6  mem=25.4 GB (free 25.2)  host threads=32
+[rmat] scale=25 ef=16 sym=1: n=33554432, generating 536870912 edges
+[rmat] pass1 done (4013.7 ms), raw directed edges=1073734862 (8.59 GB)
+[mem] pinned+mapped host adjacency: 8.59 GB (2338.0 ms)
+[rmat] pass2 done (11331.4 ms)
+[rmat] CSR n=33554432 m=1047219254 (8.38 GB adjacency) in 16843.0 ms
+weights quantised to round(w * 1000)
+Graph rmat25_ef16: n=33554432 m=1047219254 (directed edges) avg_deg=31.21 max_deg=638307 isolated=16492531 w=[100.000..1000.000] mean 549.284  load 17016 ms, stats 5.4 ms
+Sources: 1264323
+Persistent executor: available (2 of max 4 blocks/SM x 64 SMs x 256 threads)
+
+=== rmat25_ef16  mem=device  src=1264323  class=SOCIAL depth=2 growth=152.75 leaves=0.24 probe=0.202 ms  mode=delta delta0=393.0159 par_lo=32768 red_hi=1.5 leafprune=1
+  Hetero-SSSP                 214.738 ms  (solve 214.536 + probe 0.202, min 213.755) passes=19 relax=14 buckets=5 persist=11/19 launches=5 edges=1120.25M upd=32.35M delta=393->767.6 OK
+[hybrid] degree-aware placement (lists of degree <= 0 on GPU): GPU 17061901 lists, 100.0% of edges (8.38 GB); host 0 lists, 0.00 GB, mean length 0  (1323 ms)
+
+=== rmat25_ef16  mem=hybrid  src=1264323  class=SOCIAL depth=2 growth=152.75 leaves=0.24 probe=0.193 ms  mode=delta delta0=393.0159 par_lo=32768 red_hi=1.5 leafprune=1
+  Hetero-SSSP                 227.557 ms  (solve 227.364 + probe 0.193, min 226.901) passes=19 relax=14 buckets=5 persist=11/19 launches=5 edges=1120.26M upd=32.34M delta=393->767.6 OK
+
+==== SUMMARY rmat25_ef16 (n=33554432, m=1047219254): mean over 1 sources of the median time ====
+  Hetero-SSSP|device                      214.738 ms   (Hetero-SSSP speedup 1.00x)
+  Hetero-SSSP|hybrid                      227.557 ms   (Hetero-SSSP speedup 1.06x)

@@ -1,0 +1,11 @@
+[rmat] scale=26 ef=16 sym=1: n=67108864, generating 1073741824 edges
+[rmat] pass1 done (8444.7 ms), raw directed edges=2147475006 (17.18 GB)
+[rmat] pass2 done (17844.4 ms)
+[rmat] CSR n=67108864 m=2103859294 (16.83 GB adjacency) in 28791.7 ms
+[Subway] graph rmat26_ef16: n=67108864 m=2103859294  weights=round(w*1000)
+  Subway src=1264323 run 0: 1 global iterations, processing 2401.200 ms (with initial subgraph 2859.817 ms) (warm-up)
+  certificate: OK (reached 32786449)
+  Subway src=1264323 run 1: 1 global iterations, processing 2412.507 ms (with initial subgraph 2865.755 ms)
+  Subway src=1264323 run 2: 1 global iterations, processing 2415.589 ms (with initial subgraph 2868.783 ms)
+  Subway src=1264323 run 3: 1 global iterations, processing 2400.147 ms (with initial subgraph 2852.190 ms)
+  Subway src=1264323: median processing 2412.507 ms, with initial subgraph 2865.755 ms

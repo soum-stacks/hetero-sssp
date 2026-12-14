@@ -1,0 +1,38 @@
+GPU: NVIDIA RTX A5000  SMs=64  CC=8.6  mem=25.4 GB (free 25.2)  host threads=32
+[rmat] scale=27 ef=16 sym=1: n=134217728, generating 2147483648 edges
+[rmat] pass1 done (18190.6 ms), raw directed edges=4294956442 (34.36 GB)
+[mem] pinned+mapped host adjacency: 34.36 GB (9478.3 ms)
+[rmat] pass2 done (55645.7 ms)
+[rmat] CSR n=134217728 m=4223298634 (33.79 GB adjacency) in 78430.7 ms
+weights quantised to round(w * 1000)
+Graph rmat27_ef16: n=134217728 m=4223298634 (directed edges) avg_deg=31.47 max_deg=1573150 isolated=71137708 w=[100.000..1000.000] mean 549.612  load 79195 ms, stats 11.5 ms
+Sources: 68373187
+Persistent executor: available (2 of max 4 blocks/SM x 64 SMs x 256 threads)
+[hybrid] degree-aware placement (lists of degree <= 2488 on GPU): GPU 62703238 lists, 50.0% of edges (16.91 GB); host 376782 lists, 16.88 GB, mean length 5600  (3972 ms)
+
+=== rmat27_ef16  mem=hybrid  src=68373187  class=SOCIAL depth=2 growth=343.75 leaves=0.29 probe=0.329 ms  mode=delta delta0=397.9210 par_lo=32768 red_hi=1.5 leafprune=1
+  Hetero-SSSP                1150.046 ms  (solve 1149.716 + probe 0.329, min 1149.847) passes=20 relax=14 buckets=6 persist=10/20 launches=5 edges=4369.68M upd=102.51M delta=397.9->777.2 OK
+  Hetero-hostSplit           1150.341 ms  (solve 1150.012 + probe 0.329, min 1150.221) passes=20 relax=14 buckets=6 persist=10/20 launches=5 edges=4369.64M upd=102.49M delta=397.9->777.2 OK
+  Hetero-hostWhole           1280.433 ms  (solve 1280.104 + probe 0.329, min 1280.318) passes=20 relax=14 buckets=6 persist=9/20 launches=5 edges=4761.47M upd=137.30M delta=397.9->777.2 OK
+[hybrid] id-prefix placement: GPU 31565396 lists, 50.0% of edges (16.91 GB); host 31514624 lists, 16.88 GB, mean length 67  (3644 ms)
+
+=== rmat27_ef16  mem=hybrid-prefix  src=68373187  class=SOCIAL depth=2 growth=343.75 leaves=0.29 probe=0.328 ms  mode=delta delta0=397.9210 par_lo=32768 red_hi=1.5 leafprune=1
+  Hetero-SSSP                1693.894 ms  (solve 1693.566 + probe 0.328, min 1693.275) passes=20 relax=14 buckets=6 persist=10/20 launches=5 edges=4581.63M upd=105.46M delta=397.9->777.2 OK
+  Hetero-hostSplit           2378.709 ms  (solve 2378.381 + probe 0.328, min 2378.274) passes=20 relax=14 buckets=6 persist=10/20 launches=5 edges=4369.65M upd=102.50M delta=397.9->777.2 OK
+  Hetero-hostWhole           1854.641 ms  (solve 1854.313 + probe 0.328, min 1854.478) passes=20 relax=14 buckets=6 persist=9/20 launches=5 edges=4814.19M upd=127.70M delta=397.9->777.2 OK
+
+=== rmat27_ef16  mem=zerocopy  src=68373187  class=SOCIAL depth=2 growth=343.75 leaves=0.29 probe=0.326 ms  mode=delta delta0=397.9210 par_lo=32768 red_hi=1.5 leafprune=1
+  Hetero-SSSP                3040.187 ms  (solve 3039.861 + probe 0.326, min 3040.055) passes=20 relax=14 buckets=6 persist=10/20 launches=5 edges=4792.99M upd=107.64M delta=397.9->777.2 OK
+  Hetero-hostSplit           4411.478 ms  (solve 4411.152 + probe 0.326, min 4405.310) passes=20 relax=14 buckets=6 persist=10/20 launches=5 edges=4369.61M upd=102.45M delta=397.9->777.2 OK
+  Hetero-hostWhole           3005.360 ms  (solve 3005.034 + probe 0.326, min 3005.066) passes=20 relax=14 buckets=6 persist=9/20 launches=5 edges=5257.07M upd=141.43M delta=397.9->777.2 OK
+
+==== SUMMARY rmat27_ef16 (n=134217728, m=4223298634): mean over 1 sources of the median time ====
+  Hetero-SSSP|hybrid                     1150.046 ms   (Hetero-SSSP speedup 1.00x)
+  Hetero-SSSP|hybrid-prefix              1693.894 ms   (Hetero-SSSP speedup 1.47x)
+  Hetero-SSSP|zerocopy                   3040.187 ms   (Hetero-SSSP speedup 2.64x)
+  Hetero-hostSplit|hybrid                1150.341 ms   (Hetero-SSSP speedup 1.00x)
+  Hetero-hostSplit|hybrid-prefix         2378.709 ms   (Hetero-SSSP speedup 2.07x)
+  Hetero-hostSplit|zerocopy              4411.478 ms   (Hetero-SSSP speedup 3.84x)
+  Hetero-hostWhole|hybrid                1280.433 ms   (Hetero-SSSP speedup 1.11x)
+  Hetero-hostWhole|hybrid-prefix         1854.641 ms   (Hetero-SSSP speedup 1.61x)
+  Hetero-hostWhole|zerocopy              3005.360 ms   (Hetero-SSSP speedup 2.61x)

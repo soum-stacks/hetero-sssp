@@ -1,0 +1,41 @@
+# build outputs
+/bin/
+*.o
+*.a
+build/
+/figs/
+
+# data, caches and logs (large or machine-specific)
+/data/*
+!/data/README.md
+/logs/
+*.hsg
+slurm-*.out
+
+# external sources fetched or installed by scripts (see third_party/ooc/PATCHES.md)
+/third_party/ooc/EMOGI/
+/third_party/ooc/Subway/
+/third_party/ooc/HyTGraph/
+/third_party/gunrock/
+/third_party/cmake/
+/third_party/*.tar.gz
+/third_party/*.tgz
+
+# Python, OS, editors
+__pycache__/
+*.pyc
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# LaTeX build files
+*.aux
+*.log
+*.toc
+*.out
+*.fls
+*.fdb_latexmk
+*.synctex.gz
+*.bbl
+*.blg

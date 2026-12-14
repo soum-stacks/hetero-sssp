@@ -1,0 +1,11 @@
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Which lists stay on the GPU & \multicolumn{3}{c}{How the CPU-side lists are read}\\
+\cmidrule(l){2-4}
+ & ours: whole if $<512$ edges & always split & always whole\\
+\midrule
+shortest lists (degree-aware, ours) & \textbf{1{,}150} & 1{,}150 & 1{,}280\\
+lowest vertex ids (prefix) & 1{,}694 & 2{,}379 & 1{,}855\\
+none: all in CPU memory (zero-copy) & 3{,}040 & 4{,}411 & 3{,}005\\
+\bottomrule
+\end{tabular}

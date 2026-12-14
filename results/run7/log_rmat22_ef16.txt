@@ -1,0 +1,104 @@
+GPU: NVIDIA RTX A5000  SMs=64  CC=8.6  mem=25.4 GB (free 25.2)  host threads=16
+[io] loaded /tmp/hsssp_<user>_31268/cache/rmat22_ef16.hsg: n=4194304 m=128307310 in 432.0 ms
+Graph rmat22_ef16: n=4194304 m=128307310 (directed edges) avg_deg=30.59 max_deg=162829 isolated=1798077 w=[0.100..1.000] mean 0.549  load 435 ms, stats 2.6 ms
+Sources: 1264323 1562549 3888653 571201
+Persistent executor: available (2 of max 4 blocks/SM x 64 SMs x 256 threads)
+One-time preprocessing (weight-sorted adjacency, 16 CPU threads): 376.9 ms
+
+=== rmat22_ef16  mem=device  src=1264323  class=SOCIAL depth=2 growth=107.50 leaves=0.22 probe=0.181 ms  mode=delta delta0=0.4026 par_lo=32768 red_hi=1.5 leafprune=1
+  Hetero-SSSP                  24.051 ms  (solve 23.870 + probe 0.181, min 23.980) passes=19 relax=14 buckets=5 persist=12/19 launches=4 edges=137.10M upd=4.65M delta=0.4026->0.7863 OK
+  [trace] 19 passes -> /scratch/<user>/hetero_sssp/results/run7/trace_rmat22_ef16.csv
+  Hetero-noPersist             23.367 ms  (solve 23.186 + probe 0.181, min 22.705) passes=18 relax=13 buckets=5 persist=0/18 launches=0 edges=137.08M upd=4.66M delta=0.4026->0.7863 OK
+  Hetero-noWide                27.797 ms  (solve 27.616 + probe 0.181, min 27.453) passes=18 relax=13 buckets=5 persist=18/18 launches=1 edges=137.51M upd=4.53M delta=0.4026->0.7863 OK
+  Hetero-noDefer               27.691 ms  (solve 27.510 + probe 0.181, min 27.493) passes=19 relax=14 buckets=5 persist=13/19 launches=3 edges=164.06M upd=5.62M delta=0.4026->0.7863 OK
+  Hetero-noTier               167.305 ms  (solve 167.124 + probe 0.181, min 163.535) passes=19 relax=14 buckets=5 persist=12/19 launches=4 edges=140.44M upd=4.54M delta=0.4026->0.7863 OK
+  Hetero-noLeaf                23.663 ms  (solve 23.482 + probe 0.181, min 23.283) passes=23 relax=16 buckets=7 persist=15/23 launches=5 edges=137.67M upd=4.65M delta=0.4026->0.9829 OK
+  Hetero-forceLeaf             23.482 ms  (solve 23.301 + probe 0.181, min 23.133) passes=19 relax=14 buckets=5 persist=12/19 launches=4 edges=137.08M upd=4.66M delta=0.4026->0.7863 OK
+  Hetero-forceDefer            23.791 ms  (solve 23.610 + probe 0.181, min 23.274) passes=19 relax=14 buckets=5 persist=12/19 launches=4 edges=137.09M upd=4.67M delta=0.4026->0.7863 OK
+  Hetero-fixedDelta            22.773 ms  (solve 22.592 + probe 0.181, min 22.747) passes=20 relax=14 buckets=6 persist=12/20 launches=5 edges=132.72M upd=4.47M delta=0.4026->0.4026 OK
+  Hetero-PMode                 27.427 ms  (solve 27.245 + probe 0.181, min 27.398) passes=11 relax=9 buckets=2 persist=7/11 launches=2 edges=172.71M upd=5.72M p=1.311e+05->0.4026 OK
+  GPU-BF                       38.073 ms  (min 38.044) steps=8 edges=272.59M OK
+  NearFar-Delta(D=1)           32.591 ms  (min 31.730) steps=15 edges=208.01M OK
+  NearFar-Delta(D=2)           38.486 ms  (min 38.262) steps=11 edges=272.53M OK
+  DeltaStar(D=1)               32.464 ms  (min 32.290) steps=11 edges=237.04M OK
+  DeltaStar(D=2)               36.331 ms  (min 35.794) steps=9 edges=271.85M OK
+  PStep(p=65536)               32.776 ms  (min 31.646) steps=39 edges=183.28M OK
+  PStep(p=1048576)             33.174 ms  (min 32.987) steps=9 edges=265.30M OK
+  Dijkstra-CPU                1839.32 ms  reached=2394643
+
+=== rmat22_ef16  mem=device  src=1562549  class=SOCIAL depth=2 growth=259.44 leaves=0.22 probe=0.136 ms  mode=delta delta0=0.3895 par_lo=32768 red_hi=1.5 leafprune=1
+  Hetero-SSSP                  19.450 ms  (solve 19.314 + probe 0.136, min 19.397) passes=18 relax=13 buckets=5 persist=9/18 launches=5 edges=132.93M upd=4.39M delta=0.3895->0.7608 OK
+  Hetero-noPersist             19.236 ms  (solve 19.100 + probe 0.136, min 19.225) passes=18 relax=13 buckets=5 persist=0/18 launches=0 edges=132.93M upd=4.39M delta=0.3895->0.7608 OK
+  Hetero-noWide                23.024 ms  (solve 22.887 + probe 0.136, min 22.967) passes=18 relax=13 buckets=5 persist=18/18 launches=1 edges=134.18M upd=4.34M delta=0.3895->0.7608 OK
+  Hetero-noDefer               24.427 ms  (solve 24.291 + probe 0.136, min 24.313) passes=18 relax=13 buckets=5 persist=9/18 launches=4 edges=174.67M upd=6.61M delta=0.3895->0.7608 OK
+  Hetero-noTier               226.243 ms  (solve 226.107 + probe 0.136, min 225.331) passes=18 relax=13 buckets=5 persist=9/18 launches=5 edges=136.41M upd=4.26M delta=0.3895->0.7608 OK
+  Hetero-noLeaf                19.671 ms  (solve 19.535 + probe 0.136, min 19.592) passes=24 relax=17 buckets=7 persist=15/24 launches=5 edges=133.50M upd=4.38M delta=0.3895->0.951 OK
+  Hetero-forceLeaf             19.343 ms  (solve 19.207 + probe 0.136, min 19.237) passes=18 relax=13 buckets=5 persist=9/18 launches=5 edges=132.94M upd=4.39M delta=0.3895->0.7608 OK
+  Hetero-forceDefer            19.213 ms  (solve 19.077 + probe 0.136, min 19.180) passes=18 relax=13 buckets=5 persist=9/18 launches=5 edges=132.94M upd=4.39M delta=0.3895->0.7608 OK
+  Hetero-fixedDelta            18.073 ms  (solve 17.937 + probe 0.136, min 18.047) passes=23 relax=16 buckets=7 persist=14/23 launches=4 edges=129.36M upd=4.09M delta=0.3895->0.3895 OK
+  Hetero-PMode                 28.247 ms  (solve 28.111 + probe 0.136, min 28.061) passes=11 relax=9 buckets=2 persist=6/11 launches=2 edges=197.94M upd=7.01M p=1.311e+05->0.3895 OK
+  GPU-BF                       36.334 ms  (min 36.109) steps=8 edges=236.92M OK
+  NearFar-Delta(D=1)           34.997 ms  (min 34.612) steps=17 edges=211.22M OK
+  NearFar-Delta(D=2)           36.722 ms  (min 36.334) steps=12 edges=236.41M OK
+  DeltaStar(D=1)               35.092 ms  (min 33.942) steps=11 edges=229.57M OK
+  DeltaStar(D=2)               36.514 ms  (min 35.502) steps=10 edges=236.60M OK
+  PStep(p=65536)               35.507 ms  (min 33.763) steps=40 edges=159.34M OK
+  PStep(p=1048576)             32.535 ms  (min 32.454) steps=9 edges=231.00M OK
+
+=== rmat22_ef16  mem=device  src=3888653  class=SOCIAL depth=2 growth=683.50 leaves=0.25 probe=0.178 ms  mode=delta delta0=0.4032 par_lo=32768 red_hi=1.5 leafprune=1
+  Hetero-SSSP                  21.910 ms  (solve 21.732 + probe 0.178, min 21.692) passes=18 relax=13 buckets=5 persist=11/18 launches=4 edges=134.39M upd=4.52M delta=0.4032->0.7875 OK
+  Hetero-noPersist             21.594 ms  (solve 21.417 + probe 0.178, min 21.499) passes=18 relax=13 buckets=5 persist=0/18 launches=0 edges=134.36M upd=4.54M delta=0.4032->0.7875 OK
+  Hetero-noWide                26.039 ms  (solve 25.861 + probe 0.178, min 25.578) passes=17 relax=12 buckets=5 persist=17/17 launches=1 edges=134.72M upd=4.42M delta=0.4032->0.7875 OK
+  Hetero-noDefer               21.825 ms  (solve 21.647 + probe 0.178, min 21.752) passes=18 relax=13 buckets=5 persist=12/18 launches=3 edges=156.64M upd=5.49M delta=0.4032->0.7875 OK
+  Hetero-noTier               176.490 ms  (solve 176.313 + probe 0.178, min 175.963) passes=17 relax=12 buckets=5 persist=10/17 launches=4 edges=137.63M upd=4.40M delta=0.4032->0.7875 OK
+  Hetero-noLeaf                22.083 ms  (solve 21.905 + probe 0.178, min 21.728) passes=22 relax=15 buckets=7 persist=14/22 launches=5 edges=134.98M upd=4.51M delta=0.4032->0.9844 OK
+  Hetero-forceLeaf             21.897 ms  (solve 21.720 + probe 0.178, min 21.862) passes=18 relax=13 buckets=5 persist=11/18 launches=4 edges=134.41M upd=4.51M delta=0.4032->0.7875 OK
+  Hetero-forceDefer            22.160 ms  (solve 21.982 + probe 0.178, min 21.483) passes=18 relax=13 buckets=5 persist=11/18 launches=4 edges=134.38M upd=4.53M delta=0.4032->0.7875 OK
+  Hetero-fixedDelta            21.558 ms  (solve 21.380 + probe 0.178, min 20.846) passes=19 relax=13 buckets=6 persist=11/19 launches=5 edges=130.90M upd=4.35M delta=0.4032->0.4032 OK
+  Hetero-PMode                 25.436 ms  (solve 25.259 + probe 0.178, min 25.402) passes=10 relax=8 buckets=2 persist=6/10 launches=2 edges=165.47M upd=5.60M p=1.311e+05->0.4032 OK
+  GPU-BF                       27.741 ms  (min 27.612) steps=8 edges=210.71M OK
+  NearFar-Delta(D=1)           25.117 ms  (min 25.024) steps=15 edges=183.57M OK
+  NearFar-Delta(D=2)           27.685 ms  (min 27.487) steps=11 edges=210.53M OK
+  DeltaStar(D=1)               27.106 ms  (min 26.788) steps=11 edges=203.49M OK
+  DeltaStar(D=2)               28.001 ms  (min 27.744) steps=9 edges=210.66M OK
+  PStep(p=65536)               31.782 ms  (min 30.439) steps=42 edges=175.06M OK
+  PStep(p=1048576)             25.906 ms  (min 25.517) steps=8 edges=205.42M OK
+
+=== rmat22_ef16  mem=device  src=571201  class=SOCIAL depth=2 growth=1024.25 leaves=0.22 probe=0.174 ms  mode=delta delta0=0.3924 par_lo=32768 red_hi=1.5 leafprune=1
+  Hetero-SSSP                  18.430 ms  (solve 18.256 + probe 0.174, min 18.358) passes=18 relax=12 buckets=6 persist=10/18 launches=4 edges=127.82M upd=4.56M delta=0.3924->0.7664 OK
+  Hetero-noPersist             18.720 ms  (solve 18.546 + probe 0.174, min 18.443) passes=18 relax=12 buckets=6 persist=0/18 launches=0 edges=127.84M upd=4.57M delta=0.3924->0.7664 OK
+  Hetero-noWide                22.626 ms  (solve 22.452 + probe 0.174, min 22.156) passes=18 relax=12 buckets=6 persist=18/18 launches=1 edges=127.82M upd=4.54M delta=0.3924->0.7664 OK
+  Hetero-noDefer               23.783 ms  (solve 23.609 + probe 0.174, min 23.673) passes=18 relax=12 buckets=6 persist=11/18 launches=3 edges=139.91M upd=5.75M delta=0.3924->0.7664 OK
+  Hetero-noTier               111.292 ms  (solve 111.118 + probe 0.174, min 111.178) passes=18 relax=12 buckets=6 persist=10/18 launches=4 edges=130.73M upd=5.52M delta=0.3924->0.7664 OK
+  Hetero-noLeaf                19.531 ms  (solve 19.357 + probe 0.174, min 19.330) passes=21 relax=14 buckets=7 persist=12/21 launches=4 edges=128.37M upd=4.57M delta=0.3924->0.958 OK
+  Hetero-forceLeaf             18.427 ms  (solve 18.253 + probe 0.174, min 18.352) passes=18 relax=12 buckets=6 persist=10/18 launches=4 edges=127.82M upd=4.57M delta=0.3924->0.7664 OK
+  Hetero-forceDefer            18.445 ms  (solve 18.271 + probe 0.174, min 18.435) passes=18 relax=12 buckets=6 persist=10/18 launches=4 edges=127.82M upd=4.57M delta=0.3924->0.7664 OK
+  Hetero-fixedDelta            20.222 ms  (solve 20.048 + probe 0.174, min 20.089) passes=20 relax=13 buckets=7 persist=11/20 launches=5 edges=128.34M upd=5.24M delta=0.3924->0.3924 OK
+  Hetero-PMode                 29.318 ms  (solve 29.144 + probe 0.174, min 29.173) passes=10 relax=8 buckets=2 persist=6/10 launches=2 edges=196.46M upd=7.18M p=1.311e+05->0.3924 OK
+  GPU-BF                       28.273 ms  (min 27.872) steps=8 edges=197.47M OK
+  NearFar-Delta(D=1)           27.041 ms  (min 26.853) steps=15 edges=162.64M OK
+  NearFar-Delta(D=2)           28.462 ms  (min 27.784) steps=11 edges=196.98M OK
+  DeltaStar(D=1)               27.316 ms  (min 27.218) steps=10 edges=195.83M OK
+  DeltaStar(D=2)               28.144 ms  (min 28.075) steps=9 edges=197.38M OK
+  PStep(p=65536)               30.113 ms  (min 29.982) steps=41 edges=147.01M OK
+  PStep(p=1048576)             26.576 ms  (min 26.368) steps=9 edges=193.79M OK
+
+==== SUMMARY rmat22_ef16 (n=4194304, m=128307310): mean over 4 sources of the median time ====
+  DeltaStar(D=1)|device                    30.494 ms   (Hetero-SSSP speedup 1.45x)
+  DeltaStar(D=2)|device                    32.247 ms   (Hetero-SSSP speedup 1.54x)
+  Dijkstra-CPU                           1839.318 ms   (Hetero-SSSP speedup 87.75x)
+  GPU-BF|device                            32.605 ms   (Hetero-SSSP speedup 1.56x)
+  Hetero-PMode|device                      27.607 ms   (Hetero-SSSP speedup 1.32x)
+  Hetero-SSSP|device                       20.960 ms   (Hetero-SSSP speedup 1.00x)
+  Hetero-fixedDelta|device                 20.656 ms   (Hetero-SSSP speedup 0.99x)
+  Hetero-forceDefer|device                 20.902 ms   (Hetero-SSSP speedup 1.00x)
+  Hetero-forceLeaf|device                  20.787 ms   (Hetero-SSSP speedup 0.99x)
+  Hetero-noDefer|device                    24.431 ms   (Hetero-SSSP speedup 1.17x)
+  Hetero-noLeaf|device                     21.237 ms   (Hetero-SSSP speedup 1.01x)
+  Hetero-noPersist|device                  20.729 ms   (Hetero-SSSP speedup 0.99x)
+  Hetero-noTier|device                    170.333 ms   (Hetero-SSSP speedup 8.13x)
+  Hetero-noWide|device                     24.871 ms   (Hetero-SSSP speedup 1.19x)
+  NearFar-Delta(D=1)|device                29.937 ms   (Hetero-SSSP speedup 1.43x)
+  NearFar-Delta(D=2)|device                32.839 ms   (Hetero-SSSP speedup 1.57x)
+  PStep(p=1048576)|device                  29.548 ms   (Hetero-SSSP speedup 1.41x)
+  PStep(p=65536)|device                    32.544 ms   (Hetero-SSSP speedup 1.55x)

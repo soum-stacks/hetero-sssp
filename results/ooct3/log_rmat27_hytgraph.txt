@@ -1,0 +1,15 @@
++ third_party/ooc/HyTGraph/build/hybrid_sssp -graphfile rmat:27:16 -format hsg -source_node 68373187
+hsg: rmat27_ef16 n=134217728 m=4223298634, default source 68373187
+/scratch/<user>/hetero_sssp/third_party/ooc/HyTGraph/include/framework/framework.cuh:324 HOST: Kernel time: 2154.360840
+/scratch/<user>/hetero_sssp/third_party/ooc/HyTGraph/include/framework/framework.cuh:325 HOST: Total time: 2184.318115
+/scratch/<user>/hetero_sssp/third_party/ooc/HyTGraph/include/framework/framework.cuh:326 HOST: Total rounds: 9
+/scratch/<user>/hetero_sssp/third_party/ooc/HyTGraph/include/framework/framework.cuh:359 HOST: Max iteration reached: NO
+HSG_CERT OK reached=63038607 source=68373187
++ third_party/ooc/HyTGraph/build/hybrid_sssp -graphfile rmat:27:16 -format hsg -source_node 68373187
+hsg: rmat27_ef16 n=134217728 m=4223298634, default source 68373187
+/scratch/<user>/hetero_sssp/third_party/ooc/HyTGraph/include/framework/framework.cuh:324 HOST: Kernel time: 2156.435059
+/scratch/<user>/hetero_sssp/third_party/ooc/HyTGraph/include/framework/framework.cuh:325 HOST: Total time: 2186.391113
+/scratch/<user>/hetero_sssp/third_party/ooc/HyTGraph/include/framework/framework.cuh:326 HOST: Total rounds: 9
+/scratch/<user>/hetero_sssp/third_party/ooc/HyTGraph/include/framework/framework.cuh:359 HOST: Max iteration reached: NO
+HSG_CERT OK reached=63038607 source=68373187
+HyTGraph rmat27_ef16: times [2184.318115, 2186.391113] verified=1

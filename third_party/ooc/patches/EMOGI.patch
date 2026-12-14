@@ -1,0 +1,12 @@
+diff -ruN EMOGI.orig/sssp_float.cu EMOGI/sssp_float.cu
+--- EMOGI.orig/sssp_float.cu	2026-12-15 00:45:41.878021871 +0530
++++ EMOGI/sssp_float.cu	2026-12-12 01:14:11.795163451 +0530
+@@ -31,7 +31,7 @@
+ 		if (__int_as_float(assumed) <= value)
+ 			break;
+ 
+-        old = atomicCAS(address_as_i, assumed, __int_as_float(value));
++        old = atomicCAS(address_as_i, assumed, __float_as_uint(value));   // hetero_sssp patch: was __int_as_float(value), see PATCHES.md
+     } while (assumed != old);
+ }
+ 

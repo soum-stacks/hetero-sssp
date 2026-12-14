@@ -1,0 +1,17 @@
+# Keep Unix line endings for scripts and sources, even when committed from Windows
+* text=auto
+*.sh      text eol=lf
+*.sbatch  text eol=lf
+*.py      text eol=lf
+*.cu      text eol=lf
+*.cuh     text eol=lf
+*.hpp     text eol=lf
+*.h       text eol=lf
+*.cpp     text eol=lf
+*.patch   text eol=lf
+Makefile  text eol=lf
+
+# Binary files
+*.pdf  binary
+*.png  binary
+*.pptx binary

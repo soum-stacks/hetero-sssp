@@ -1,0 +1,17 @@
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Compared with & Hetero-SSSP is faster by (geo-mean) & Faster on\\
+\midrule
+CPU Dijkstra & 53.07$\times$ & 12/12 graphs\\
+GPU Bellman-Ford & 3.78$\times$ & 12/12 graphs\\
+$\Delta$-stepping, $\Delta=1$ & 2.22$\times$ & 12/12 graphs\\
+$\Delta$-stepping, $\Delta=2$ & 2.17$\times$ & 12/12 graphs\\
+$\Delta^*$-stepping, $\Delta=1$ & 2.70$\times$ & 12/12 graphs\\
+$\Delta^*$-stepping, $\Delta=2$ & 2.64$\times$ & 12/12 graphs\\
+$p$-stepping, $p=2^{16}$ & 2.63$\times$ & 12/12 graphs\\
+$p$-stepping, $p=2^{20}$ & 3.87$\times$ & 12/12 graphs\\
+Gunrock v2.0 & 3.25$\times$ & 12/12 graphs\\
+\midrule
+Fastest other GPU method on each graph & 1.89$\times$ & 12/12 graphs\\
+\bottomrule
+\end{tabular}

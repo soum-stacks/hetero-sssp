@@ -1,0 +1,104 @@
+GPU: NVIDIA RTX A5000  SMs=64  CC=8.6  mem=25.4 GB (free 25.2)  host threads=16
+[io] loaded /tmp/hsssp_<user>_31268/cache/roadNet-CA.hsg: n=1971281 m=5533214 in 28.9 ms
+Graph roadNet-CA: n=1971281 m=5533214 (directed edges) avg_deg=2.81 max_deg=12 isolated=6075 w=[0.100..1.000] mean 0.549  load 30 ms, stats 1.2 ms
+Sources: 590413 1462698 377445 712318
+Persistent executor: available (2 of max 4 blocks/SM x 64 SMs x 256 threads)
+One-time preprocessing (weight-sorted adjacency, 16 CPU threads): 3.4 ms
+
+=== roadNet-CA  mem=device  src=590413  class=ROAD depth=20 growth=1.86 leaves=0.16 probe=0.087 ms  mode=delta delta0=3.1729 par_lo=2048 red_hi=3.0 leafprune=0
+  Hetero-SSSP                  12.664 ms  (solve 12.576 + probe 0.087, min 12.660) passes=1173 relax=1137 buckets=36 persist=1173/1173 launches=1 edges=9.20M upd=3.59M delta=3.173->35.62 OK
+  [trace] 1173 passes -> /scratch/<user>/hetero_sssp/results/run7/trace_roadNet-CA.csv
+  Hetero-noPersist             26.017 ms  (solve 25.929 + probe 0.087, min 26.006) passes=1173 relax=1137 buckets=36 persist=0/1173 launches=0 edges=9.20M upd=3.59M delta=3.173->35.62 OK
+  Hetero-noWide                11.775 ms  (solve 11.687 + probe 0.087, min 11.759) passes=1173 relax=1137 buckets=36 persist=1173/1173 launches=1 edges=9.20M upd=3.59M delta=3.173->35.62 OK
+  Hetero-noDefer               11.863 ms  (solve 11.775 + probe 0.087, min 11.851) passes=1173 relax=1137 buckets=36 persist=1173/1173 launches=1 edges=9.20M upd=3.59M delta=3.173->35.62 OK
+  Hetero-noTier                13.575 ms  (solve 13.487 + probe 0.087, min 13.403) passes=1173 relax=1137 buckets=36 persist=1173/1173 launches=1 edges=9.20M upd=3.59M delta=3.173->35.62 OK
+  Hetero-noLeaf                11.406 ms  (solve 11.318 + probe 0.087, min 11.405) passes=1173 relax=1137 buckets=36 persist=1173/1173 launches=1 edges=9.20M upd=3.59M delta=3.173->35.62 OK
+  Hetero-forceLeaf             12.610 ms  (solve 12.523 + probe 0.087, min 12.610) passes=1119 relax=1090 buckets=29 persist=1119/1119 launches=1 edges=9.78M upd=4.01M delta=3.173->35.62 OK
+  Hetero-forceDefer            11.332 ms  (solve 11.245 + probe 0.087, min 11.332) passes=1173 relax=1137 buckets=36 persist=1173/1173 launches=1 edges=8.79M upd=3.43M delta=3.173->35.62 OK
+  Hetero-fixedDelta            14.403 ms  (solve 14.316 + probe 0.087, min 14.389) passes=1573 relax=1456 buckets=117 persist=1573/1573 launches=1 edges=6.50M upd=2.57M delta=3.173->3.173 OK
+  Hetero-PMode                 17.170 ms  (solve 17.083 + probe 0.087, min 16.902) passes=817 relax=815 buckets=2 persist=817/817 launches=1 edges=96.74M upd=36.25M p=6.554e+04->3.173 OK
+  GPU-BF                       47.331 ms  (min 46.922) steps=814 edges=122.15M OK
+  NearFar-Delta(D=1)           44.491 ms  (min 44.309) steps=2398 edges=5.78M OK
+  NearFar-Delta(D=2)           34.262 ms  (min 34.248) steps=1821 edges=6.10M OK
+  DeltaStar(D=1)               51.085 ms  (min 50.536) steps=1264 edges=5.63M OK
+  DeltaStar(D=2)               43.680 ms  (min 43.172) steps=1058 edges=6.01M OK
+  PStep(p=65536)               48.610 ms  (min 48.218) steps=814 edges=84.40M OK
+  PStep(p=1048576)             59.507 ms  (min 59.493) steps=814 edges=121.19M OK
+  Dijkstra-CPU                 273.47 ms  reached=1957027
+
+=== roadNet-CA  mem=device  src=1462698  class=ROAD depth=20 growth=1.43 leaves=0.16 probe=0.069 ms  mode=delta delta0=3.1094 par_lo=2048 red_hi=3.0 leafprune=0
+  Hetero-SSSP                  11.828 ms  (solve 11.760 + probe 0.069, min 11.821) passes=1222 relax=1193 buckets=29 persist=1222/1222 launches=1 edges=11.35M upd=4.40M delta=3.109->34.91 OK
+  Hetero-noPersist             25.806 ms  (solve 25.737 + probe 0.069, min 25.720) passes=1222 relax=1193 buckets=29 persist=0/1222 launches=0 edges=11.35M upd=4.40M delta=3.109->34.91 OK
+  Hetero-noWide                11.751 ms  (solve 11.682 + probe 0.069, min 11.747) passes=1222 relax=1193 buckets=29 persist=1222/1222 launches=1 edges=11.35M upd=4.40M delta=3.109->34.91 OK
+  Hetero-noDefer               11.837 ms  (solve 11.768 + probe 0.069, min 11.831) passes=1222 relax=1193 buckets=29 persist=1222/1222 launches=1 edges=11.35M upd=4.40M delta=3.109->34.91 OK
+  Hetero-noTier                13.524 ms  (solve 13.456 + probe 0.069, min 13.523) passes=1222 relax=1193 buckets=29 persist=1222/1222 launches=1 edges=11.35M upd=4.40M delta=3.109->34.91 OK
+  Hetero-noLeaf                11.839 ms  (solve 11.770 + probe 0.069, min 11.839) passes=1222 relax=1193 buckets=29 persist=1222/1222 launches=1 edges=11.35M upd=4.40M delta=3.109->34.91 OK
+  Hetero-forceLeaf             13.279 ms  (solve 13.211 + probe 0.069, min 13.270) passes=1179 relax=1153 buckets=26 persist=1179/1179 launches=1 edges=12.11M upd=4.92M delta=3.109->34.91 OK
+  Hetero-forceDefer            12.090 ms  (solve 12.021 + probe 0.069, min 12.090) passes=1222 relax=1193 buckets=29 persist=1218/1222 launches=5 edges=10.90M upd=4.23M delta=3.109->34.91 OK
+  Hetero-fixedDelta            15.753 ms  (solve 15.685 + probe 0.069, min 15.752) passes=1725 relax=1593 buckets=132 persist=1725/1725 launches=1 edges=6.49M upd=2.57M delta=3.109->3.109 OK
+  Hetero-PMode                 17.441 ms  (solve 17.372 + probe 0.069, min 17.427) passes=862 relax=860 buckets=2 persist=862/862 launches=1 edges=96.23M upd=35.72M p=6.554e+04->3.109 OK
+  GPU-BF                       46.824 ms  (min 46.748) steps=860 edges=116.78M OK
+  NearFar-Delta(D=1)           48.348 ms  (min 48.291) steps=2625 edges=5.78M OK
+  NearFar-Delta(D=2)           36.954 ms  (min 36.809) steps=1983 edges=6.10M OK
+  DeltaStar(D=1)               55.755 ms  (min 54.643) steps=1378 edges=5.64M OK
+  DeltaStar(D=2)               47.759 ms  (min 46.630) steps=1159 edges=6.03M OK
+  PStep(p=65536)               48.005 ms  (min 48.003) steps=860 edges=78.56M OK
+  PStep(p=1048576)             59.345 ms  (min 59.139) steps=860 edges=113.26M OK
+
+=== roadNet-CA  mem=device  src=377445  class=ROAD depth=20 growth=1.95 leaves=0.17 probe=0.084 ms  mode=delta delta0=3.1320 par_lo=2048 red_hi=3.0 leafprune=0
+  Hetero-SSSP                  10.019 ms  (solve 9.935 + probe 0.084, min 10.018) passes=1016 relax=991 buckets=25 persist=1016/1016 launches=1 edges=11.33M upd=4.39M delta=3.132->35.17 OK
+  Hetero-noPersist             21.562 ms  (solve 21.478 + probe 0.084, min 21.520) passes=1016 relax=991 buckets=25 persist=0/1016 launches=0 edges=11.33M upd=4.39M delta=3.132->35.17 OK
+  Hetero-noWide                 9.954 ms  (solve 9.870 + probe 0.084, min 9.945) passes=1016 relax=991 buckets=25 persist=1016/1016 launches=1 edges=11.33M upd=4.39M delta=3.132->35.17 OK
+  Hetero-noDefer               10.028 ms  (solve 9.945 + probe 0.084, min 10.018) passes=1016 relax=991 buckets=25 persist=1016/1016 launches=1 edges=11.33M upd=4.39M delta=3.132->35.17 OK
+  Hetero-noTier                11.451 ms  (solve 11.368 + probe 0.084, min 11.447) passes=1016 relax=991 buckets=25 persist=1016/1016 launches=1 edges=11.33M upd=4.40M delta=3.132->35.17 OK
+  Hetero-noLeaf                10.029 ms  (solve 9.945 + probe 0.084, min 10.027) passes=1016 relax=991 buckets=25 persist=1016/1016 launches=1 edges=11.33M upd=4.39M delta=3.132->35.17 OK
+  Hetero-forceLeaf             11.552 ms  (solve 11.468 + probe 0.084, min 11.551) passes=1015 relax=990 buckets=25 persist=1015/1015 launches=1 edges=10.79M upd=4.41M delta=3.132->35.17 OK
+  Hetero-forceDefer            10.354 ms  (solve 10.270 + probe 0.084, min 10.346) passes=1016 relax=991 buckets=25 persist=1009/1016 launches=8 edges=10.90M upd=4.23M delta=3.132->35.17 OK
+  Hetero-fixedDelta            13.483 ms  (solve 13.399 + probe 0.084, min 13.458) passes=1446 relax=1338 buckets=108 persist=1446/1446 launches=1 edges=6.49M upd=2.57M delta=3.132->3.132 OK
+  Hetero-PMode                 18.634 ms  (solve 18.550 + probe 0.084, min 18.544) passes=749 relax=747 buckets=2 persist=749/749 launches=1 edges=91.23M upd=33.89M p=6.554e+04->3.132 OK
+  GPU-BF                       47.599 ms  (min 47.581) steps=747 edges=109.54M OK
+  NearFar-Delta(D=1)           41.053 ms  (min 40.979) steps=2194 edges=5.78M OK
+  NearFar-Delta(D=2)           31.509 ms  (min 31.437) steps=1665 edges=6.10M OK
+  DeltaStar(D=1)               47.497 ms  (min 47.202) steps=1146 edges=5.63M OK
+  DeltaStar(D=2)               40.257 ms  (min 38.466) steps=964 edges=6.01M OK
+  PStep(p=65536)               42.959 ms  (min 42.745) steps=749 edges=69.25M OK
+  PStep(p=1048576)             57.063 ms  (min 56.381) steps=747 edges=104.66M OK
+
+=== roadNet-CA  mem=device  src=712318  class=ROAD depth=20 growth=1.86 leaves=0.16 probe=0.094 ms  mode=delta delta0=3.1095 par_lo=2048 red_hi=3.0 leafprune=0
+  Hetero-SSSP                   8.380 ms  (solve 8.286 + probe 0.094, min 8.375) passes=831 relax=809 buckets=22 persist=831/831 launches=1 edges=11.09M upd=4.29M delta=3.109->23.17 OK
+  Hetero-noPersist             18.488 ms  (solve 18.394 + probe 0.094, min 18.394) passes=831 relax=809 buckets=22 persist=0/831 launches=0 edges=11.09M upd=4.29M delta=3.109->23.17 OK
+  Hetero-noWide                 8.326 ms  (solve 8.232 + probe 0.094, min 8.326) passes=831 relax=809 buckets=22 persist=831/831 launches=1 edges=11.09M upd=4.29M delta=3.109->23.17 OK
+  Hetero-noDefer                8.380 ms  (solve 8.286 + probe 0.094, min 8.372) passes=831 relax=809 buckets=22 persist=831/831 launches=1 edges=11.09M upd=4.29M delta=3.109->23.17 OK
+  Hetero-noTier                 9.658 ms  (solve 9.564 + probe 0.094, min 9.645) passes=831 relax=809 buckets=22 persist=831/831 launches=1 edges=11.09M upd=4.30M delta=3.109->23.17 OK
+  Hetero-noLeaf                 8.382 ms  (solve 8.288 + probe 0.094, min 8.382) passes=831 relax=809 buckets=22 persist=831/831 launches=1 edges=11.09M upd=4.29M delta=3.109->23.17 OK
+  Hetero-forceLeaf              9.610 ms  (solve 9.516 + probe 0.094, min 9.603) passes=830 relax=808 buckets=22 persist=830/830 launches=1 edges=10.52M upd=4.29M delta=3.109->23.17 OK
+  Hetero-forceDefer             8.732 ms  (solve 8.637 + probe 0.094, min 8.717) passes=831 relax=809 buckets=22 persist=822/831 launches=10 edges=10.67M upd=4.14M delta=3.109->23.17 OK
+  Hetero-fixedDelta            11.103 ms  (solve 11.009 + probe 0.094, min 11.095) passes=1160 relax=1073 buckets=87 persist=1160/1160 launches=1 edges=6.48M upd=2.57M delta=3.109->3.109 OK
+  Hetero-PMode                 20.403 ms  (solve 20.309 + probe 0.094, min 20.295) passes=616 relax=614 buckets=2 persist=616/616 launches=1 edges=96.91M upd=36.04M p=6.554e+04->3.109 OK
+  GPU-BF                       49.654 ms  (min 48.913) steps=610 edges=116.36M OK
+  NearFar-Delta(D=1)           33.761 ms  (min 33.729) steps=1774 edges=5.78M OK
+  NearFar-Delta(D=2)           26.054 ms  (min 26.035) steps=1336 edges=6.10M OK
+  DeltaStar(D=1)               38.846 ms  (min 38.524) steps=930 edges=5.63M OK
+  DeltaStar(D=2)               33.737 ms  (min 33.247) steps=780 edges=6.01M OK
+  PStep(p=65536)               39.479 ms  (min 39.230) steps=610 edges=69.88M OK
+  PStep(p=1048576)             56.818 ms  (min 56.021) steps=610 edges=109.02M OK
+
+==== SUMMARY roadNet-CA (n=1971281, m=5533214): mean over 4 sources of the median time ====
+  DeltaStar(D=1)|device                    48.296 ms   (Hetero-SSSP speedup 4.50x)
+  DeltaStar(D=2)|device                    41.358 ms   (Hetero-SSSP speedup 3.86x)
+  Dijkstra-CPU                            273.472 ms   (Hetero-SSSP speedup 25.50x)
+  GPU-BF|device                            47.852 ms   (Hetero-SSSP speedup 4.46x)
+  Hetero-PMode|device                      18.412 ms   (Hetero-SSSP speedup 1.72x)
+  Hetero-SSSP|device                       10.723 ms   (Hetero-SSSP speedup 1.00x)
+  Hetero-fixedDelta|device                 13.686 ms   (Hetero-SSSP speedup 1.28x)
+  Hetero-forceDefer|device                 10.627 ms   (Hetero-SSSP speedup 0.99x)
+  Hetero-forceLeaf|device                  11.763 ms   (Hetero-SSSP speedup 1.10x)
+  Hetero-noDefer|device                    10.527 ms   (Hetero-SSSP speedup 0.98x)
+  Hetero-noLeaf|device                     10.414 ms   (Hetero-SSSP speedup 0.97x)
+  Hetero-noPersist|device                  22.968 ms   (Hetero-SSSP speedup 2.14x)
+  Hetero-noTier|device                     12.052 ms   (Hetero-SSSP speedup 1.12x)
+  Hetero-noWide|device                     10.452 ms   (Hetero-SSSP speedup 0.97x)
+  NearFar-Delta(D=1)|device                41.913 ms   (Hetero-SSSP speedup 3.91x)
+  NearFar-Delta(D=2)|device                32.195 ms   (Hetero-SSSP speedup 3.00x)
+  PStep(p=1048576)|device                  58.183 ms   (Hetero-SSSP speedup 5.43x)
+  PStep(p=65536)|device                    44.763 ms   (Hetero-SSSP speedup 4.17x)

@@ -1,0 +1,24 @@
+diff -ruN Subway.orig/shared/subgraph.cu Subway/shared/subgraph.cu
+--- Subway.orig/shared/subgraph.cu	2026-12-15 00:45:42.425154344 +0530
++++ Subway/shared/subgraph.cu	2026-12-11 22:16:36.341943286 +0530
+@@ -21,7 +21,7 @@
+ 	}
+ 	cudaProfilerStop();
+ 	
+-	max_partition_size = 0.9 * (dev.totalGlobalMem - 8*4*num_nodes) / sizeof(E);
++	max_partition_size = 0.9 * (dev.totalGlobalMem - 8ULL*4*num_nodes) / sizeof(E);   // [hetero_sssp patch] was 32-bit: wraps to 0 at 2^27 vertices
+ 	//max_partition_size = 1000000000;
+ 	
+ 	if(max_partition_size > DIST_INFINITY)
+diff -ruN Subway.orig/shared/subgraph_generator.cu Subway/shared/subgraph_generator.cu
+--- Subway.orig/shared/subgraph_generator.cu	2026-12-15 00:45:42.425154344 +0530
++++ Subway/shared/subgraph_generator.cu	2026-12-11 22:16:36.336457470 +0530
+@@ -72,7 +72,7 @@
+ 				E *edgeList)
+ {
+ 
+-	unsigned int chunkSize = ceil(numActiveNodes / numThreads);
++	unsigned int chunkSize = (numActiveNodes + numThreads - 1) / numThreads;   // [hetero_sssp patch] was ceil(int/int): dropped the last N % T active vertices
+ 	unsigned int left, right;
+ 	left = tId * chunkSize;
+ 	right = min(left+chunkSize, numActiveNodes);	

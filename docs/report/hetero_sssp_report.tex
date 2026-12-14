@@ -1,0 +1,812 @@
+\documentclass[11pt,a4paper]{article}
+% Hetero-SSSP: plain-language report on the implementation and results
+% Build: latexmk -pdf hetero_sssp_report.tex   (needs figures/ and tables/ next to this file)
+
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage[a4paper,margin=2.2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs,tabularx,multirow}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{enumitem}
+\usepackage[dvipsnames]{xcolor}
+\usepackage{tikz}
+\usetikzlibrary{positioning,arrows.meta,shapes.geometric,calc,fit,backgrounds}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true,linkcolor=RoyalBlue,citecolor=RoyalBlue,urlcolor=RoyalBlue]{hyperref}
+
+\setlist{itemsep=2pt,topsep=4pt}
+\captionsetup{font=small,labelfont=bf,margin=0.5cm}
+\setlength{\parskip}{4pt}
+\renewcommand{\topfraction}{0.9}
+\renewcommand{\bottomfraction}{0.6}
+\renewcommand{\textfraction}{0.1}
+\renewcommand{\floatpagefraction}{0.75}
+\setcounter{topnumber}{3}
+\setcounter{totalnumber}{5}
+
+% ---------------- colours (same pastel palette as the poster) ----------------
+\definecolor{pinkbg}{HTML}{FDF0F4}
+\definecolor{pinkrule}{HTML}{D98AA3}
+\definecolor{gpuF}{HTML}{DDF2E6}   \definecolor{gpuB}{HTML}{74BC93}
+\definecolor{cpuF}{HTML}{ECE6F8}   \definecolor{cpuB}{HTML}{A391D6}
+\definecolor{roadF}{HTML}{DFEBF8}  \definecolor{roadB}{HTML}{7FA7D9}
+\definecolor{socF}{HTML}{FCE6D2}   \definecolor{socB}{HTML}{E3A66F}
+\definecolor{decF}{HTML}{F7E9B5}   \definecolor{decB}{HTML}{D4B85A}
+\definecolor{adaF}{HTML}{DDF1F3}   \definecolor{adaB}{HTML}{6FB8C0}
+\definecolor{grayF}{HTML}{F4F5F7}  \definecolor{grayB}{HTML}{B9C0CB}
+\definecolor{ink}{HTML}{1D2433}    \definecolor{arrowc}{HTML}{6B7280}
+
+\tikzset{
+  blk/.style={rectangle, rounded corners=3pt, line width=0.8pt, align=center, font=\small, inner sep=5pt, text=ink},
+  graybox/.style={blk, fill=grayF, draw=grayB},
+  cpubox/.style={blk, fill=cpuF, draw=cpuB},
+  gpubox/.style={blk, fill=gpuF, draw=gpuB},
+  roadbox/.style={blk, fill=roadF, draw=roadB},
+  socbox/.style={blk, fill=socF, draw=socB},
+  adabox/.style={blk, fill=adaF, draw=adaB},
+  dec/.style={diamond, aspect=2.4, fill=decF, draw=decB, line width=0.8pt, align=center, font=\small, inner sep=1pt, text=ink},
+  arr/.style={-{Stealth[length=2.6mm]}, line width=0.9pt, draw=arrowc},
+  lab/.style={font=\footnotesize\itshape, text=arrowc},
+}
+
+% ---------------- boxes ----------------
+\newtcolorbox{oneline}{colback=pinkbg, colframe=pinkrule, boxrule=0.6pt, arc=2pt, left=6pt, right=6pt, top=3pt, bottom=3pt,
+  fontupper=\small, before skip=6pt, after skip=8pt}
+\newtcolorbox{keybox}[1]{colback=pinkbg, colframe=pinkrule, coltitle=ink, colbacktitle=pinkbg!70!pinkrule, boxrule=0.6pt, arc=2pt,
+  title={\bfseries #1}, fonttitle=\small, fontupper=\small, left=6pt, right=6pt, breakable}
+\newcommand{\inone}[1]{\begin{oneline}\textbf{In one sentence:} #1\end{oneline}}
+\newcommand{\what}{\paragraph{What it does.}}
+\newcommand{\why}{\paragraph{Why we need it.}}
+\newcommand{\shows}{\paragraph{What our runs show.}}
+\newcommand{\x}{$\times$}
+
+\title{\textbf{Hetero-SSSP: how it works, why each part is there,\\ and what our runs show}\\[4pt]
+\large A plain-language report on the implementation and results}
+\author{Soumi Sharma \quad Moupriya Samanta \quad Sathish S Vadhiyar\\[2pt]
+\small Department of Computational and Data Sciences, Indian Institute of Science, Bangalore}
+\date{December 2026}
+
+\begin{document}
+\maketitle
+
+\begin{keybox}{Summary}
+Hetero-SSSP finds the shortest path from one source vertex to every other vertex of a weighted graph, on a GPU.
+It first looks at a tiny part of the graph (a fraction of a millisecond), picks settings that suit that kind of graph,
+and then keeps re-tuning them while the search runs.
+
+\begin{itemize}[leftmargin=1.2em]
+  \item On 12 graphs and one NVIDIA RTX A5000, it is faster than Gunrock on \textbf{every graph}: \textbf{3.25\x} on average (geometric mean),
+        from 1.33\x{} (web-Google) to 16.5\x{} (the full USA road map).
+  \item It is also faster on every graph than every fixed-setting $\Delta$-, $\Delta^*$- and $p$-stepping baseline (2.17--3.87\x{} on average),
+        and 1.89\x{} faster on average than the fastest other GPU method for each graph.
+  \item For graphs larger than GPU memory, it keeps the short edge lists on the GPU and the long ones in CPU memory. It solves a
+        4.2-billion-edge graph (34\,GB, on a 24\,GB GPU) in \textbf{1.15\,s}: 1.9\x{} faster than HyTGraph, 2.9\x{} faster than EMOGI and 8.0\x{} faster than Subway.
+  \item Every distance from every method, ours and the others, was checked exact.
+\end{itemize}
+\end{keybox}
+
+\tableofcontents
+\clearpage
+
+% =====================================================================
+\section{The problem in plain words}
+\label{sec:problem}
+
+\paragraph{What we compute.} A graph is a set of \emph{vertices} (places) joined by \emph{edges} (roads, links, friendships).
+Each edge has a positive \emph{weight} (its length or cost). Given one \emph{source} vertex $s$, single-source shortest paths (SSSP)
+asks for the \emph{distance} $d(v)$ from $s$ to every vertex $v$: the smallest total weight of any path from $s$ to $v$.
+Route planners, network routing and many graph analytics use it.
+
+The basic step is called \emph{relaxing} an edge $u \to v$ of weight $w$: if $d(u) + w$ is smaller than the current $d(v)$,
+we have found a shorter way to reach $v$, so we lower $d(v)$. Every SSSP method is a plan for which edges to relax, and in what order.
+
+\paragraph{The classic way is sequential.} Dijkstra's algorithm \cite{dijkstra1959} always takes the closest unfinished vertex next and
+relaxes its edges. It never does wasted work, but it handles one vertex at a time. On our graphs, a good CPU Dijkstra takes
+between 11\,ms and 4.4\,s per query.
+
+\paragraph{GPUs need many vertices at once.} A GPU runs tens of thousands of threads together, so it needs many vertices to work on
+at every step. There are two common plans:
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Bellman-Ford style} (used by Gunrock \cite{gunrock2017}): in each round, every vertex whose distance just changed relaxes
+        all its edges. This gives lots of parallel work, but a vertex can be updated many times, and the number of rounds grows with
+        the number of hops on the longest shortest path. Road maps have thousands of hops.
+  \item \textbf{$\Delta$-stepping} \cite{meyer2003}: process vertices in order of distance, but in \emph{windows} of width $\Delta$.
+        All vertices whose distance falls inside the current window are processed together, in parallel; windows are taken in order.
+        A small $\Delta$ is close to Dijkstra (little wasted work, but few vertices per step, so the GPU sits idle).
+        A large $\Delta$ is close to Bellman-Ford (lots of parallel work, but vertices get re-processed).
+\end{itemize}
+
+\paragraph{Why one setting cannot fit every graph.} Real graphs come in very different shapes:
+
+\begin{center}\small
+\begin{tabular}{@{}lll@{}}
+\toprule
+ & \textbf{Road maps} & \textbf{Social, web and R-MAT graphs}\\
+\midrule
+Shortest paths & long: thousands of hops & short: a handful of hops\\
+Edges per vertex & few (about 2--3), all similar & many on average, a few ``hubs'' with millions\\
+Work per step & small, many steps & huge in the middle steps, few steps\\
+Best $\Delta$ & large & small\\
+\bottomrule
+\end{tabular}
+\end{center}
+
+Our runs show this directly: with one fixed setting for every graph, $\Delta$-stepping is fastest at $\Delta=2$ on all road graphs but at
+$\Delta=1$ on most social graphs, and $p$-stepping with $p=2^{20}$ is up to 7.4\x{} slower than with $p=2^{16}$ on road graphs while
+being faster on several social graphs. On top of that, the best $\Delta$ changes \emph{during} a single search, and large graphs do not
+fit in the GPU's 24\,GB at all.
+
+\paragraph{Our goals.}
+\begin{enumerate}[leftmargin=1.5em]
+  \item Look at the graph first, then choose a strategy for it, at almost no cost.
+  \item Tune the window width $\Delta$ automatically while searching, instead of by hand.
+  \item Give big vertices more threads and small vertices fewer, so no thread waits for a hub.
+  \item Keep running fast when the graph does not fit in GPU memory.
+  \item Always return exact distances, and prove it.
+\end{enumerate}
+
+\begin{keybox}{Words used in this report}
+\begin{tabularx}{\linewidth}{@{}lX@{}}
+\textbf{degree} & the number of edges leaving a vertex. A \emph{hub} is a vertex with a very large degree.\\
+\textbf{CSR} & ``compressed sparse row'': all edge lists stored back to back in one array, with a second array saying where each vertex's list starts.\\
+\textbf{window} $[lo, hi)$ & the range of distances being processed right now; $hi = lo + \Delta$.\\
+\textbf{Q, P, S} & \textbf{Q}: vertices to process now (inside the window). \textbf{P}: vertices parked for later (beyond the window). \textbf{S}: vertices already processed in this window.\\
+\textbf{pass} & one parallel sweep of the GPU over a list (Q, S or P).\\
+\textbf{kernel} & a function that runs on the GPU. \emph{Launching} a kernel has a fixed cost of several microseconds.\\
+\textbf{warp, block} & GPU threads run in groups of 32 (a warp); a block here is 256 threads that can share fast memory.\\
+\textbf{PCIe, zero-copy} & the link between CPU memory and the GPU. With zero-copy, the GPU reads CPU memory directly, in 128-byte pieces.\\
+\textbf{geo-mean} & geometric mean: the average used for speedups, so that 2\x{} faster and 2\x{} slower cancel out.\\
+\end{tabularx}
+\end{keybox}
+
+% =====================================================================
+\section{Hetero-SSSP at a glance}
+\label{sec:glance}
+
+Figure~\ref{fig:pipeline} shows one query from start to finish, and Table~\ref{tab:parts} lists every part with the reason it is there.
+Section~\ref{sec:parts} then explains each part in turn.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[node distance=7mm]
+  \node[graybox, text width=11cm] (A) {\textbf{1. Prepare once per graph.} Sort every vertex's edges by weight. Keep all lists in GPU memory,
+        or split them between GPU and CPU memory if the graph is too big (Section~\ref{sec:ooc}).};
+  \node[cpubox, text width=11cm, below=of A] (B) {\textbf{2. Topology probe} on the CPU, 0.06--0.25\,ms: a small breadth-first search from the
+        source plus 2,048 random samples measure depth, growth, degrees and weights.};
+  \node[dec, below=of B] (D) {\textbf{Road-like or}\\ \textbf{social-like?}};
+  \node[roadbox, text width=5.6cm, anchor=north] (R) at ($(D.south)+(-3.6cm,-0.9cm)$)
+        {\textbf{Road-like}\\ large starting $\Delta$\\ all edges relaxed together\\ one long-running (persistent) kernel};
+  \node[socbox, text width=5.6cm, anchor=north] (S) at ($(D.south)+(3.6cm,-0.9cm)$)
+        {\textbf{Social-like}\\ small starting $\Delta$\\ long (heavy) edges wait for the window end\\ dead-end (leaf) vertices skipped\\ big launches for big steps};
+  \node[gpubox, text width=8.5cm, below=1.2cm of $(R.south)!0.5!(S.south)$] (E)
+        {\textbf{3. GPU search loop} (Sections~\ref{sec:loop}--\ref{sec:exec}): windows of distance, $\Delta$ re-tuned after every window,
+        threads matched to vertex degree.};
+  \node[graybox, text width=8.5cm, below=of E] (F) {\textbf{4. Optimality certificate:} every distance is checked exact (Section~\ref{sec:cert}).};
+  \draw[arr] (A) -- (B);
+  \draw[arr] (B) -- (D);
+  \draw[arr] (D.west) -| node[lab, pos=0.3, above] {road} (R.north);
+  \draw[arr] (D.east) -| node[lab, pos=0.3, above] {social} (S.north);
+  \draw[arr] (R.south) -- (R.south |- E.north);
+  \draw[arr] (S.south) -- (S.south |- E.north);
+  \draw[arr] (E) -- (F);
+\end{tikzpicture}
+\caption{One Hetero-SSSP query. Colours: grey = once per graph or bookkeeping, purple = CPU, green = GPU, blue = road settings, orange = social settings.}
+\label{fig:pipeline}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Every part of Hetero-SSSP, why it is there, and the evidence from our runs. ``Slower without it'' is the geo-mean slowdown when
+the part is removed or its probe choice is reversed (run 7; Section~\ref{sec:res-ablation}).}
+\label{tab:parts}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{4.2cm}@{}}
+\toprule
+\textbf{Part} & \textbf{Why it is needed} & \textbf{Evidence}\\
+\midrule
+Weight-sorted edge lists & the edges that matter now are a prefix of each list, found by one quick search & 0.3--803\,ms once per graph, reused by every query\\
+Topology probe & road and social graphs need opposite settings & 0.06--0.25\,ms; reversing its choices costs up to 1.14\x\\
+Windows of distance (bucket loop) & keeps wasted work low while giving the GPU many vertices per step & $p$-windows instead: 5.19\x{} slower on roads\\
+Adaptive $\Delta$ & the best width differs per graph and changes during a run & fixed $\Delta$: 1.33\x{} slower on roads; start value barely matters\\
+Degree tiers & hubs would make thousands of threads wait & 4.52\x{} slower on social graphs without them\\
+Light/heavy deferral, leaf pruning & avoid re-relaxing long edges and queueing dead ends on social graphs & 1.14\x{} and 1.06\x\\
+Persistent kernel + wide launches & road graphs need thousands of tiny steps; launches would dominate & 2.11\x{} slower on roads without the persistent kernel\\
+Degree-aware GPU/CPU split & graphs larger than GPU memory; PCIe works in 128-byte pieces & 1.47\x{} faster than a vertex-id split; 1,000\x{} faster than Unified Memory\\
+Optimality certificate & proves every answer exact, for every method & all results certified\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+% =====================================================================
+\section{How each part works, and why it is needed}
+\label{sec:parts}
+
+\subsection{Storing the graph: edge lists sorted by weight}
+\label{sec:storage}
+\inone{each vertex's edges are stored shortest-first, so the GPU can find the edges that matter right now with one quick search.}
+
+\what The graph is kept in CSR form: one array holds every edge list back to back, and a second array says where each vertex's list
+starts. Offsets are 64-bit, so graphs with more than $2^{31}$ edges fit; each edge takes 8 bytes (a 4-byte target vertex and a 4-byte
+weight). Once per graph, each vertex's list is sorted by weight, using 16 CPU threads.
+
+\why Inside a window $[lo, hi)$, an edge $u\to v$ is only useful right now if $d(u) + w < hi$; the others can only place $v$ beyond the
+window. With the list sorted by weight, the useful edges are exactly a \emph{prefix} of the list. A warp finds where the prefix ends with
+a 32-way search (all 32 threads test 32 positions at once), so each pass reads exactly the edges it relaxes and nothing past them.
+Before this search was added, the warp and block tiers scanned in chunks and read up to 31 or 255 edges too many per vertex per pass
+(about 25\% extra edge traffic on com-orkut).
+
+\shows Sorting costs 0.3--34\,ms on the road, p2p and web graphs, 42\,ms on wiki-Talk, 152\,ms on LiveJournal and 377--803\,ms on
+com-orkut and the R-MAT graphs. It is done once per graph and reused by every query, so it is reported separately and not included in
+query times (for any method). On road graphs it pays for itself within the first query; on rmat23 after about 10 queries against
+Gunrock.
+
+\subsection{The topology probe: look first, then choose}
+\label{sec:probe}
+\inone{a 0.06--0.25\,ms look at the graph decides whether it behaves like a road map or a social network, and that decides the settings.}
+
+\what On the CPU, the probe runs a breadth-first search from the source, stopping at depth 20 or after 4,096 vertices.
+It also samples 2,048 random vertices (for degrees and the share of degree-1 ``leaf'' vertices) and 2,048 random edges (for the
+mean weight $\bar w$ and the smallest weight). From these it estimates how deep the graph is, how fast the search frontier grows per
+level, and how skewed the degrees are. The graph is called \textbf{social-like} if any of these hold:
+\begin{itemize}[leftmargin=1.2em]
+  \item the search is shallow and grows fast (depth below 30 and more than 2\x{} growth per level);
+  \item the 4,096-vertex budget runs out before depth 10;
+  \item the largest degree seen is more than 20 times the average degree $\bar d$.
+\end{itemize}
+Otherwise it is \textbf{road-like}. The class sets the starting values in Table~\ref{tab:settings}. The probe's time is \emph{included}
+in every Hetero-SSSP time we report.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Settings chosen by the probe. $\bar w$: mean edge weight; $\bar d$: mean degree. For both classes, $\Delta$ is kept within
+$[0.5\,w_{\min},\,64\,\bar w]$, and graphs under $2^{21}$ edges use only the persistent kernel.}
+\label{tab:settings}
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}X>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{4.4cm}@{}}
+\toprule
+Setting & Road-like & Social-like\\
+\midrule
+Starting window $\Delta_0$ & $16\,\bar w/\bar d$ & $\bar w\cdot\min(0.75,\;4/\sqrt{\bar d})$\\
+Shrink $\Delta$ if re-processing ratio $r$ exceeds & 3.0 & 1.5\\
+Grow $\Delta$ if vertices per pass $q$ fall below & 2,048 & 32,768\\
+Light/heavy deferral (Section~\ref{sec:defer}) & off & on\\
+Leaf pruning (Section~\ref{sec:defer}) & off & on if $\geq 20\%$ of sampled vertices are leaves\\
+Switch to wide launches above / back below (vertices in Q) & 131,072 / 32,768 & 16,384 / 4,096\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\why The two classes need opposite choices (Section~\ref{sec:problem}). Choosing by hand per graph is what the fixed-setting
+baselines cannot do, and what a library user does not want to do.
+
+\shows The probe takes 0.07--0.20\,ms on our graphs. When we reverse its deferral choice, queries get 1.04\x{} (road) and
+1.14\x{} (social) slower; reversing its leaf-pruning choice costs 1.06\x{} on both (Table~\ref{tab:abl-gm}).
+
+\subsection{The search loop: windows of distance}
+\label{sec:loop}
+\inone{the GPU processes all vertices whose distance falls in the current window, in parallel; when the window is finished, those
+distances are final and the window moves on.}
+
+\what Figure~\ref{fig:window} shows the idea. The search keeps three lists on the GPU: \textbf{Q} (vertices inside the window, to process
+now), \textbf{P} (vertices beyond the window, parked for later) and \textbf{S} (vertices already processed in this window). The loop
+repeats three kinds of pass (Figure~\ref{fig:loop}):
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{RELAX pass.} Every vertex in Q relaxes its useful edges. A neighbour whose new distance is inside the window goes back into
+        Q for the next pass; one beyond the window goes into P. Each processed vertex is written once into S.
+  \item \textbf{HEAVY + SPLIT pass.} When Q is empty, every vertex with distance below $hi$ is final. The long (``heavy'') edges of the
+        vertices in S are relaxed once, the window moves on to $[hi, hi + \Delta)$, and P is split: vertices now inside the new window go
+        to Q, the rest stay in P, and stale entries are dropped.
+  \item \textbf{SPLIT pass (jump).} If the new window is empty, the window jumps straight to the smallest distance in P, so empty
+        ranges cost nothing.
+\end{itemize}
+The search ends when Q and P are both empty. This is the window form of $\Delta^*$-stepping \cite{dong2021}, built on the bucket idea of
+$\Delta$-stepping \cite{meyer2003}.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[x=1.05cm,y=1cm]
+  \fill[gpuF] (4,-0.45) rectangle (7,0.45);
+  \draw[gpuB, line width=0.8pt] (4,-0.45) rectangle (7,0.45);
+  \draw[-{Stealth[length=2.6mm]}, line width=0.9pt, ink] (0,0) -- (13.6,0) node[right, font=\small] {distance};
+  \foreach \t in {0,...,13} \draw[ink] (\t,0.08) -- (\t,-0.08);
+  \node[font=\small, below] at (4,-0.5) {$lo$};
+  \node[font=\small, below] at (7,-0.5) {$hi = lo + \Delta$};
+  \foreach \p in {0.4,1.1,1.7,2.3,2.9,3.6} \fill[grayB] (\p,0.25) circle (0.12);
+  \foreach \p in {4.4,5.0,5.5,6.2,6.7} \fill[gpuB] (\p,0.2) circle (0.12);
+  \foreach \p in {7.6,8.5,9.3,10.8,12.2} \fill[cpuB] (\p,0.25) circle (0.12);
+  \node[font=\small, align=center, above] at (1.9,0.5) {settled: distance final};
+  \node[font=\small, align=center, above] at (5.5,0.5) {\textbf{Q}: process now};
+  \node[font=\small, align=center, above] at (10,0.5) {\textbf{P}: parked for later};
+  \draw[arr] (5.5,-1.15) -- node[below, font=\small] {when Q is empty, the window moves right} (9,-1.15);
+\end{tikzpicture}
+\caption{Windows of distance. Vertices left of the window are final; those inside are processed together in parallel; those beyond wait.}
+\label{fig:window}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}[node distance=6mm]
+  \node[gpubox, text width=7cm] (R) {\textbf{RELAX pass} (start: Q holds only $s$)\\ relax the useful edges of every vertex in Q;\\
+       inside the window $\to$ Q, beyond $\to$ P; log each vertex once in S};
+  \node[dec, below=of R] (D1) {Q empty?};
+  \node[gpubox, text width=7cm, below=of D1] (H) {\textbf{HEAVY + SPLIT pass}\\ relax the heavy edges of S once;\\ move the window to $[hi, hi+\Delta)$, or jump to $\min P$;\\ split P into Q and P};
+  \node[adabox, text width=7cm, below=of H] (A) {\textbf{Adapt $\Delta$} (Section~\ref{sec:adapt})\\ too much re-processing $\to$ $\Delta\times0.8$;\quad too little parallel work $\to$ $\Delta\times1.25$};
+  \node[dec, below=of A] (D2) {Q and P empty?};
+  \node[graybox, text width=2.4cm, below=of D2] (Dn) {\textbf{Done}};
+  \coordinate (x1) at ($(R.east)+(0.8cm,0)$);
+  \coordinate (x2) at ($(R.east)+(1.6cm,0)$);
+  \draw[arr] (R) -- (D1);
+  \draw[arr] (D1) -- node[lab, right] {yes} (H);
+  \draw[arr] (H) -- (A);
+  \draw[arr] (A) -- (D2);
+  \draw[arr] (D2) -- node[lab, right] {yes} (Dn);
+  \draw[arr] (D1.east) -- node[lab, above, pos=0.3] {no} (D1.east -| x1) |- ([yshift=-3mm]R.east);
+  \draw[arr] (D2.east) -- node[lab, above, pos=0.2] {no} (D2.east -| x2) |- ([yshift=3mm]R.east);
+\end{tikzpicture}
+\caption{The search loop. In the code the adaptation runs at the end of the last RELAX pass of each window, just before the HEAVY + SPLIT pass;
+the order shown is the same in effect.}
+\label{fig:loop}
+\end{figure}
+
+\why Windows give the GPU many vertices per step (unlike Dijkstra) while keeping re-processing low (unlike Bellman-Ford), because a vertex
+inside the window can only be improved by vertices that are also inside it. Processing each vertex's heavy edges once, from S, after its
+distance is final, means those edges are relaxed exactly once.
+
+\shows Gunrock, which has no windows, is 11.8\x{} and 16.5\x{} slower than Hetero-SSSP on the two largest road maps. Replacing our
+$\Delta$ windows by $p$-stepping windows (each window takes a fixed \emph{number} of the closest vertices) makes road graphs 5.19\x{}
+slower and social graphs 1.42\x{} slower.
+
+\subsection{Adaptive \texorpdfstring{$\Delta$}{Delta}: tuning the window while searching}
+\label{sec:adapt}
+\inone{after every window, the GPU measures how much work was repeated and how much parallel work there was, and shrinks or grows $\Delta$.}
+
+\what During each window we count $W$, the number of vertex-processings, $|S|$, the number of different vertices processed, and $k$, the
+number of RELAX passes. Then
+\[
+r = \frac{W}{|S|}\ \text{(re-processing ratio)}, \qquad q = \frac{W}{k}\ \text{(vertices per pass)},
+\]
+\[
+\Delta \leftarrow \begin{cases} 0.8\,\Delta & \text{if } r > r_{\text{hi}} \text{ (window too wide: vertices are re-processed)},\\
+1.25\,\Delta & \text{else if } q < q_{\text{lo}} \text{ (window too narrow: the GPU is under-filled)},\\
+\Delta & \text{otherwise,} \end{cases}
+\]
+with $r_{\text{hi}}$ and $q_{\text{lo}}$ from Table~\ref{tab:settings}. The update is one small function shared by the CPU and GPU code,
+so both executors (Section~\ref{sec:exec}) make exactly the same decisions.
+
+\why The best width differs between graphs and changes during one search: early on, few vertices are reachable and a wide window is
+needed to fill the GPU; later, a narrower one avoids repeated work. A fixed $\Delta$ is either too small at the start or too large later.
+
+\shows With $\Delta$ held fixed, road graphs are 1.33\x{} slower. Adaptation also makes the starting value almost irrelevant
+(Figure~\ref{fig:sweep}): over a 32\x{} range of starting values, the time changes by at most 7\% on roadNet-CA and 0.5\% on the full
+USA map, while with $\Delta$ held at the same starting values it changes by up to 2.5\x. Figure~\ref{fig:traces} shows the window
+growing during a run.
+
+\subsection{Matching threads to vertex size (degree tiers)}
+\label{sec:tiers}
+\inone{a vertex with many edges gets many threads, a vertex with few edges gets few, so no thread waits for a hub.}
+
+\what Each block of 256 threads takes a tile of 256 vertices from the list. Each vertex is handled by the tier that fits its
+degree $d$ (Figure~\ref{fig:tiers}):
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Huge} ($d \geq 32{,}768$): the list is cut into 2,048-edge pieces that every block of the GPU shares. One warp per hub
+        finds its useful range and cuts it. This tier runs in the wide launches only.
+  \item \textbf{Large} ($d \geq 512$): the whole block of 256 threads works on the vertex, one vertex after another.
+  \item \textbf{Medium} ($d \geq 32$): one warp of 32 threads works on the vertex.
+  \item \textbf{Small} ($d < 32$): the remaining short lists of the tile are joined into one long list with a block-wide prefix sum, and
+        each thread takes one edge \cite{merrill2012}. Neighbouring threads then read neighbouring edges, which is the fastest way to read GPU memory.
+\end{itemize}
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+  \node[graybox, text width=10cm] (T) {\textbf{Tile of 256 vertices:} each vertex's degree $d$ decides who works on it};
+  \node[gpubox, text width=3.1cm, minimum height=2.3cm] (h1) at ($(T.south)+(-6.15cm,-2.2cm)$) {\textbf{Huge}\\ $d\geq 32$K\\ whole GPU, in\\ 2,048-edge pieces};
+  \node[gpubox, text width=3.1cm, minimum height=2.3cm] (h2) at ($(T.south)+(-2.05cm,-2.2cm)$) {\textbf{Large}\\ $d\geq 512$\\ one block\\ (256 threads)};
+  \node[gpubox, text width=3.1cm, minimum height=2.3cm] (h3) at ($(T.south)+(2.05cm,-2.2cm)$) {\textbf{Medium}\\ $d\geq 32$\\ one warp\\ (32 threads)};
+  \node[gpubox, text width=3.1cm, minimum height=2.3cm] (h4) at ($(T.south)+(6.15cm,-2.2cm)$) {\textbf{Small}\\ $d<32$\\ edges pooled,\\ one per thread};
+  \node[gpubox, text width=12cm] (U) at ($(T.south)+(0,-4.6cm)$) {\textbf{Update each edge $u\to v$:} if $d(u)+w < d(v)$, lower $d(v)$ with an atomic minimum;
+        put $v$ in Q or P; a stamp makes sure $v$ enters each list only once; one atomic per warp reserves the slots};
+  \foreach \n in {h1,h2,h3,h4} { \draw[arr] (T.south) -- ++(0,-0.45) -| (\n.north); \draw[arr] (\n.south) |- ++(0,-0.45) -| (U.north); }
+\end{tikzpicture}
+\caption{Degree tiers inside one tile. Without them, every vertex would get one thread, whatever its degree.}
+\label{fig:tiers}
+\end{figure}
+
+\why GPU threads in a warp move in step. If one thread had to relax a hub's million edges alone, the other 31 threads of its warp, and
+often the whole block, would wait. Social, web and R-MAT graphs have such hubs; road maps do not.
+
+\shows Removing the tiers (one thread per vertex) makes social graphs \textbf{4.52\x{}} slower on average: wiki-Talk goes from
+4.69\,ms to 97.8\,ms and rmat22 from 21.0\,ms to 170\,ms (Table~\ref{tab:abl-ms}). Road graphs, with even degrees, lose only 1.10\x.
+An earlier version of the project handled hubs with a small shared-memory hash table that could mix up two vertices; it gave wrong
+distances on web-Google and an R-MAT graph, so it was replaced by the exact chunked hub tier described here.
+
+\subsection{Updating a distance safely}
+\label{sec:update}
+\inone{many threads may try to shorten the same distance at once; an atomic minimum keeps the smallest, and stamps stop a vertex from being queued twice.}
+
+\what To relax $u\to v$, a thread first reads $d(v)$ without locking. Only if $d(u)+w$ is smaller does it do an atomic minimum, which
+keeps the smaller value even if other threads write at the same moment. If the distance really dropped, the thread puts $v$ into Q (inside
+the window) or P (beyond it). Each list has a \emph{stamp} array: a vertex is added only if its stamp is not yet the current pass number,
+so it appears in each list at most once. The threads of a warp that all add vertices reserve their slots with one atomic add instead of 32.
+
+\why Without the atomic minimum, two threads could overwrite each other and lose the shorter distance. Without stamps, a vertex improved
+by several neighbours would be processed several times in the next pass. Grouping the reservations per warp removes most of the
+contention on the list counters.
+
+\subsection{Light/heavy deferral and leaf pruning (social graphs)}
+\label{sec:defer}
+\inone{on social graphs, long edges are relaxed only once per window, and dead-end vertices are never queued.}
+
+\what With \textbf{deferral}, a RELAX pass relaxes only the useful (``light'') prefix of each list; the rest (``heavy'' edges) waits until
+the window is finished and is then relaxed once, from S. With \textbf{leaf pruning}, a vertex with exactly one edge in an undirected graph
+gets its distance written but is never queued: its only edge leads back to the vertex that reached it, so it can never improve anything.
+
+\why On dense social graphs a vertex may be processed several times inside one window; relaxing its heavy edges every time would waste
+reads. Deferral cut edge relaxations per edge on com-orkut from 1.17 to 1.01. On road graphs there are few heavy edges to save and
+deferral costs one extra pass in each of thousands of windows, so the probe turns it off (4--13\% faster without it in our earlier runs).
+Leaf pruning saves a queue slot per leaf, but adds a memory read to every update, so it pays only when leaves are common (74\% of
+wiki-Talk's vertices).
+
+\shows Reversing the probe's deferral choice costs 1.04\x{} on road and 1.14\x{} on social graphs; reversing the leaf choice costs
+1.06\x{} on both.
+
+\subsection{Two ways to run passes: one long-running kernel or many launches}
+\label{sec:exec}
+\inone{small passes run inside one GPU kernel that never returns to the CPU; large passes use normal launches sized to the work.}
+
+\what A road-map query needs about 900--7,700 passes, most with only a few thousand vertices. Hetero-SSSP therefore has two executors:
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Persistent kernel.} One cooperative kernel with 2 blocks per streaming multiprocessor (128 blocks on the A5000) runs pass
+        after pass, separated only by a grid-wide barrier. Every block runs the same control update (Section~\ref{sec:adapt}) on the pass
+        counters, so the CPU is not involved at all.
+  \item \textbf{Wide launches.} When Q grows past a threshold (Table~\ref{tab:settings}), control returns to the CPU, which launches one
+        kernel per pass with one block per 256 vertices, plus the huge-vertex tier. When Q shrinks below a lower threshold, it switches
+        back. Two thresholds instead of one stop it from switching back and forth.
+\end{itemize}
+
+\why A kernel launch plus the copy of the pass counters back to the CPU costs several microseconds. With thousands of small passes, that
+fixed cost would be most of the run time. This is also where a Bellman-Ford library such as Gunrock spends its time on road maps. Large
+passes, on the other hand, need the full GPU and the hub tier, which only a normal launch gives.
+
+\shows On road graphs every pass ran in the persistent kernel; on social graphs 54--70\% of passes did (100\% on the small p2p graph).
+Without the persistent kernel, road graphs are \textbf{2.11\x{}} slower (roadNet-CA: 10.7\,ms $\to$ 23.0\,ms) and social graphs 1.15\x{}
+slower. Without wide launches, social graphs are 1.09\x{} slower; road graphs, which never use them, change by about 3\% (0.97\x), within
+run-to-run variation.
+
+\subsection{Graphs bigger than GPU memory: the degree-aware split}
+\label{sec:ooc}
+\inone{the many short edge lists go to the GPU, the few long ones stay in CPU memory, and the GPU reads those directly over PCIe in full 128-byte pieces.}
+
+\what Our GPU has 24\,GB. The graph rmat27 has 134 million vertices and 4.2 billion edges, which is 34\,GB of edges alone. Hetero-SSSP:
+\begin{enumerate}[leftmargin=1.5em]
+  \item sets a GPU budget for edges: free GPU memory minus 1\,GB, minus 13 bytes per vertex for the list offsets and per-vertex flags;
+  \item fills the budget with the \emph{shortest} lists first (it counts lists of each degree and finds the degree cut-off), and copies
+        them into one compact GPU array; an index array \texttt{dpos} tells, for each vertex, where its list is or that it stayed on the CPU;
+  \item leaves every other list in pinned CPU memory, which the GPU reads directly over PCIe (zero-copy), with reads aligned to 128 bytes;
+  \item reads CPU-side lists shorter than 512 edges whole in the light pass, instead of searching them for the light/heavy boundary over PCIe;
+        longer CPU-side lists keep the split.
+\end{enumerate}
+On rmat27 the GPU holds 62.7 million lists (degree up to 2,488, half of all edges, 16.9\,GB), and the CPU keeps 0.38 million lists of
+5,600 edges on average (Figure~\ref{fig:hybrid}). Building this layout takes 4.0\,s, once per graph, like loading the graph.
+
+\begin{figure}[!htbp]
+\centering
+\begin{tikzpicture}
+  \node[font=\small] at (0,1.15) {edge lists of rmat27, from shortest to longest $\rightarrow$};
+  \node[gpubox, minimum width=7.2cm, minimum height=1.25cm, anchor=east] (g) at (0,0.2) {\textbf{62.7 M short lists}\\ $\leq$ 2,488 edges each, half of all edges};
+  \node[cpubox, minimum width=7.2cm, minimum height=1.25cm, anchor=west] (c) at (0.08,0.2) {\textbf{0.38 M long lists}\\ 5,600 edges on average, the other half};
+  \node[gpubox, text width=5.2cm, minimum height=2.3cm] (G) at (-3.6,-2.6) {\textbf{GPU memory (24\,GB)}\\ short lists, packed together (\texttt{dpos})\\ + distances, Q, P, S, stamps};
+  \node[cpubox, text width=5.2cm, minimum height=2.3cm] (C) at (3.7,-2.6) {\textbf{Pinned CPU memory}\\ long lists, read by the GPU over PCIe\\ $<512$ edges: read whole\\ $\geq 512$: light/heavy split};
+  \draw[arr] (g.south -| G.north) -- (G.north);
+  \draw[arr] (c.south -| C.north) -- (C.north);
+  \draw[arr] (C.west) -- node[above, font=\small] {PCIe} node[below, font=\footnotesize] {zero-copy} (G.east);
+\end{tikzpicture}
+\caption{The degree-aware split on rmat27. The GPU keeps the short lists; the long lists stay in CPU memory and are read over PCIe.}
+\label{fig:hybrid}
+\end{figure}
+
+\why Whatever lists stay on the CPU, about the same number of bytes must cross PCIe for a given GPU budget. What differs is how
+efficiently they cross. PCIe moves data in 128-byte pieces (16 edges), and each request has a fixed cost. A long list fills every piece; a
+short list of, say, 3 edges wastes most of a piece. Splitting by vertex id, as our first version did, left 31.5 million lists of 67 edges
+on average on the CPU; the degree-aware split leaves 0.38 million lists of 5,600 edges. Reading short CPU-side lists whole avoids a second,
+partial PCIe read of the same few pieces.
+
+\shows On rmat27, the degree-aware split takes 1.15\,s, against 1.69\,s for the vertex-id split (1.47\x) and 3.04\,s with every list in
+CPU memory (Table~\ref{tab:ooc-abl}). CUDA Unified Memory, which moves pages on demand, took 1,158\,s: about 1,000\x{} slower. When the graph
+fits, the split costs little: 228\,ms against 215\,ms with everything on the GPU (rmat25).
+
+\subsection{Checking the answers: the optimality certificate}
+\label{sec:cert}
+\inone{three simple checks, run in parallel after every query, prove that the distances are exactly right.}
+
+\what After each run, the CPU checks the distance array $d$ in parallel:
+\begin{enumerate}[leftmargin=1.5em]
+  \item $d(s) = 0$;
+  \item no edge can improve anything: $d(v) \leq d(u) + w$ for every edge $u\to v$;
+  \item every reached vertex $v \neq s$ has a ``tight'' incoming edge: some $u\to v$ with $d(v) = d(u) + w$, computed in the same floating-point arithmetic.
+\end{enumerate}
+
+\why Check~2 means no distance is too large: along any shortest path, $d$ can never be above the true distance. Check~3 means every
+distance is the length of a real path: following tight edges backwards from $v$, distances strictly decrease (weights are positive), so
+we reach $s$; hence no distance is too small. Together they prove $d$ is exact, in time proportional to the number of edges, which works
+even on billion-edge graphs where storing a second answer would not.
+
+\shows Every result of every method passed: Hetero-SSSP, all baselines, Gunrock, EMOGI, Subway and HyTGraph. The first source of every
+graph was also compared value by value with CPU Dijkstra. The check also caught real bugs in other code: EMOGI's floating-point variant
+missed about 0.003\% of vertices, so we used its integer version.
+
+% =====================================================================
+\section{How we measured}
+\label{sec:setup}
+
+\paragraph{Machine.} One compute node of the CDS teaching cluster: Intel Xeon Platinum 8352V (36 cores), 128\,GB RAM, one NVIDIA RTX A5000
+(24\,GB). CUDA 11.8, gcc 8.5.
+
+\paragraph{Graphs.} Table~\ref{tab:graphs}. Every edge gets a weight drawn uniformly from $[0.1, 1)$ by a hash of the edge, so $u\to v$ and
+$v\to u$ have the same weight and every method sees identical weights.
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Graphs used for the in-memory experiments. Edges are counted in both directions (as stored).}
+\label{tab:graphs}
+\input{tables/graphs.tex}
+\end{table}
+
+\paragraph{Methods compared.}
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Gunrock v2.0} \cite{gunrock2017}, the unmodified library. Its stock \texttt{sssp} example and our driver agree within 5\%
+        (e.g.\ 37.1 vs 36.9\,ms on roadNet-CA) with 0 validation errors.
+  \item In the same harness as ours, with Gunrock-style load balancing: \textbf{GPU Bellman-Ford}; \textbf{$\Delta$-stepping} with near/far
+        piles \cite{meyer2003,davidson2014}; \textbf{$\Delta^*$-stepping} and \textbf{$p$-stepping} \cite{dong2021}. Each uses \emph{one}
+        setting for all graphs ($\Delta = 1$ and 2; $p = 2^{16}$ and $2^{20}$), just as Hetero-SSSP gets no per-graph tuning.
+  \item \textbf{CPU Dijkstra} \cite{dijkstra1959} with a binary heap.
+  \item Out-of-core systems: \textbf{EMOGI} \cite{emogi2020}, \textbf{Subway} \cite{subway2020} (two 32-bit bugs fixed) and \textbf{HyTGraph}
+        \cite{hytgraph2023} (build fixes and an in-memory loader), each timed by its own timer.
+\end{itemize}
+
+\paragraph{What is timed.} For every method the graph is already in GPU memory (or already split), and file reading and graph building are
+excluded. Hetero-SSSP's time includes the probe. Each time is the median of 3 runs after one warm-up, averaged over 4 source vertices (the
+same for all methods). The out-of-core comparison uses one source and integer weights $\mathrm{round}(1000\,w)$, which Subway and
+HyTGraph need.
+
+% =====================================================================
+\section{Results}
+\label{sec:results}
+
+\subsection{Speed on graphs that fit in GPU memory}
+\label{sec:res-incore}
+
+Figures~\ref{fig:time-road} and \ref{fig:time-social} and Table~\ref{tab:times} give the times. On the road maps Hetero-SSSP is 3.2--16.5\x{}
+faster than Gunrock and 3.0--3.5\x{} faster than the fastest other GPU method. On the social, web and R-MAT graphs it is 1.33--3.44\x{}
+faster than Gunrock and 1.09--1.54\x{} faster than the fastest other GPU method. Figure~\ref{fig:speedup-gunrock} shows the speedup over
+Gunrock per graph.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.78\linewidth]{figures/fig_time_road.pdf}
+\caption{Time per query on the road maps (log scale). The number above each blue bar is the speedup over Gunrock.}
+\label{fig:time-road}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig_time_social.pdf}
+\caption{Time per query on the social, web and R-MAT graphs (log scale), labelled with the speedup over Gunrock.}
+\label{fig:time-social}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Time per query (ms; mean over 4 sources of the median of 3 runs). ``Best $\Delta$/$\Delta^*$/$p$'' is the fastest of the six fixed
+settings for that graph; ``vs best GPU'' compares with the fastest of all other GPU methods on that graph.}
+\label{tab:times}
+\input{tables/times.tex}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.82\linewidth]{figures/fig_speedup_gunrock.pdf}
+\caption{Speedup of Hetero-SSSP over Gunrock. Dashed line: equal speed.}
+\label{fig:speedup-gunrock}
+\end{figure}
+
+\paragraph{Why the road maps gain the most.} Gunrock's SSSP is Bellman-Ford style: it needs roughly one round per hop of the longest
+shortest path, thousands on a road map, and each round is a separate kernel launch that may re-process vertices. Hetero-SSSP runs its
+900--7,700 small passes inside one persistent kernel and uses windows to keep re-processing low.
+
+\subsection{Against every fixed-setting baseline}
+\label{sec:res-fixed}
+
+Figure~\ref{fig:speedup-fixed} and Table~\ref{tab:speedups} compare Hetero-SSSP with every baseline. Hetero-SSSP is faster on all 12 graphs
+against every setting of every baseline. The smallest margin is 1.16\x{} (LiveJournal, against $\Delta$-stepping with $\Delta = 1$).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.95\linewidth]{figures/fig_speedup_fixed.pdf}
+\caption{Speedup of Hetero-SSSP over Gunrock and over each fixed-setting baseline at its best common setting (log scale).}
+\label{fig:speedup-fixed}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Geo-mean speedup of Hetero-SSSP over 12 graphs, and on how many graphs it is faster.}
+\label{tab:speedups}
+\input{tables/speedups.tex}
+\end{table}
+
+\subsection{What each part is worth (ablations)}
+\label{sec:res-ablation}
+
+We switched off one part at a time, or reversed one of the probe's choices, and re-ran every graph. Figure~\ref{fig:ablation} and
+Table~\ref{tab:abl-gm} give the geo-mean slowdown per graph class; Table~\ref{tab:abl-ms} in the appendix gives every time.
+Every part helps on at least one class of graphs, and the two classes depend on different parts: road maps on the persistent kernel,
+$\Delta$ windows and adaptation; social graphs on the degree tiers and deferral.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.85\linewidth]{figures/fig_ablation.pdf}
+\caption{Slowdown when one part is removed or one probe choice reversed (geo-mean; above 1\x{} means the part helps).}
+\label{fig:ablation}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{Geo-mean slowdown when one part is changed (run 7).}
+\label{tab:abl-gm}
+\input{tables/ablation_gm.tex}
+\end{table}
+
+\subsection{Adaptive \texorpdfstring{$\Delta$}{Delta} in action}
+\label{sec:res-adapt}
+
+Figure~\ref{fig:sweep} starts the search from six values of $\Delta_0$ spanning a 32\x{} range. With adaptation the time is flat; with
+$\Delta$ held at its starting value it varies by up to 2.5\x. Figure~\ref{fig:traces} follows one query pass by pass: the near queue Q
+(top) and the window width (bottom). On roadNet-CA all passes run in the persistent kernel and the window grows from about 4 to 35 as the
+frontier thins out. On com-orkut the large middle passes run as wide launches (orange) and the small ones in the persistent kernel (blue).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.62\linewidth]{figures/fig_sweep_delta.pdf}
+\caption{Time against the starting window $\Delta_0 = k\,\bar w/\bar d$: adaptive $\Delta$ (ours) versus the same start with $\Delta$ held fixed.}
+\label{fig:sweep}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.49\linewidth]{figures/fig_trace_roadNet-CA.pdf}\hfill
+\includegraphics[width=0.49\linewidth]{figures/fig_trace_com-orkut.pdf}\\[4pt]
+\includegraphics[width=0.49\linewidth]{figures/fig_trace_USA-road-d.USA.pdf}\hfill
+\includegraphics[width=0.49\linewidth]{figures/fig_trace_wiki-Talk.pdf}
+\caption{Pass-by-pass traces: size of Q (log scale) and window width. Blue dots: persistent kernel; orange dots: wide launches.}
+\label{fig:traces}
+\end{figure}
+
+\subsection{Graphs bigger than GPU memory}
+\label{sec:res-ooc}
+
+Figure~\ref{fig:ooc-tools} and Table~\ref{tab:ooc} compare Hetero-SSSP with three out-of-core systems on R-MAT graphs with 1--4.2 billion
+edges. It is 2.69\x, 3.18\x{} and 1.90\x{} faster than the best of them on rmat25, rmat26 and rmat27. Gunrock cannot load rmat27 at all
+(more than $2^{31}$ edges). On rmat25, EMOGI with the graph fully in GPU memory takes 276\,ms; Hetero-SSSP takes 215\,ms.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.7\linewidth]{figures/fig_ooc_tools.pdf}
+\caption{Time per query of out-of-core systems (log scale), same graph, weights and source. rmat27 (34\,GB) does not fit in the 24\,GB GPU.}
+\label{fig:ooc-tools}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Out-of-core comparison (ms, one source; every result certified). ``Ours, Unified Mem.'' runs the same engine with CUDA Unified
+Memory; rmat25 and rmat26 still fit in GPU memory, rmat27 does not.}
+\label{tab:ooc}
+\input{tables/ooc.tex}
+\end{table}
+
+Figure~\ref{fig:ooc-abl} and Table~\ref{tab:ooc-abl} separate the two design choices on rmat27: which lists stay on the GPU, and how the
+CPU-side lists are read. Degree-aware placement wins in every column; the ``read short lists whole'' rule matters most when many short
+lists sit on the CPU (vertex-id split: 2.38\,s $\to$ 1.69\,s).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.66\linewidth]{figures/fig_ooc_ablation.pdf}
+\caption{rmat27 design ablation. Groups: which lists stay in CPU memory. Bars in each group: blue = ours (CPU-side lists under 512 edges
+read whole), yellow = always split light/heavy, purple = always read whole. Lines: HyTGraph and EMOGI.}
+\label{fig:ooc-abl}
+\end{figure}
+
+\begin{table}[!htbp]
+\centering\small
+\caption{rmat27 design ablation (ms). The GPU holds 50\% of the edges in both hybrid layouts.}
+\label{tab:ooc-abl}
+\input{tables/ooc_ablation.tex}
+\end{table}
+
+% =====================================================================
+\section{How the final design relates to the original proposal}
+\label{sec:proposal}
+
+The final engine keeps every main idea of the proposal and makes each one concrete:
+
+\begin{center}\small
+\begin{tabularx}{\linewidth}{@{}>{\raggedright\arraybackslash}p{4.2cm}X@{}}
+\toprule
+\textbf{Proposal idea} & \textbf{Final form}\\
+\midrule
+Topology probe & bounded BFS + samples on the CPU; picks road or social settings (Section~\ref{sec:probe})\\
+Tiered dispatch & huge / large / medium / small tiers in one kernel; exact chunked hub tier (Section~\ref{sec:tiers})\\
+Phase-adaptive execution & persistent kernel for small passes, wide launches for large ones (Section~\ref{sec:exec})\\
+Adaptive $\Delta$ and $p$ & $\Delta$ re-tuned every window; $p$-windows kept only as an ablation because they were slower (Section~\ref{sec:adapt})\\
+CPU--GPU hybrid & degree-aware split of the edge lists for graphs larger than GPU memory (Section~\ref{sec:ooc})\\
+\midrule
+Added & weight-sorted lists, light/heavy deferral, leaf pruning, duplicate-free queues, and the optimality certificate\\
+\bottomrule
+\end{tabularx}
+\end{center}
+
+% =====================================================================
+\section{Limitations and future work}
+\label{sec:limits}
+
+\begin{itemize}[leftmargin=1.2em]
+  \item \textbf{Preprocessing.} Sorting the lists by weight (up to 803\,ms on rmat23) and building the GPU/CPU split (4.0\,s on rmat27) are
+        one-time costs excluded from query times. They pay off when a graph is queried several times, not for a single query.
+  \item \textbf{Tuned on the same graphs.} Thresholds such as the shrink and grow limits and the 20\% leaf rule were chosen from earlier runs
+        on these graphs. The start-value sweep suggests low sensitivity, but new graph families may need a check.
+  \item \textbf{Scope.} One GPU and one source per query. The out-of-core comparison uses one source per graph and synthetic R-MAT graphs only.
+  \item \textbf{Future work:} several GPUs, and many source vertices answered together.
+\end{itemize}
+
+% =====================================================================
+\section{Conclusion}
+
+Looking at the graph before searching, and re-tuning while searching, lets one engine handle road maps and social networks well without
+any hand tuning. Each part addresses a measured problem: windows and adaptive $\Delta$ keep repeated work low, degree tiers stop hubs from
+stalling threads, the persistent kernel removes launch costs on long searches, and the degree-aware split keeps PCIe traffic efficient when
+the graph does not fit on the GPU. The result is faster than Gunrock on all 12 graphs (3.25\x{} on average), faster than every
+fixed-setting stepping method, and 1.9--3.2\x{} faster than out-of-core systems on graphs of up to 4.2 billion edges, with every answer
+proven exact.
+
+% =====================================================================
+\begin{thebibliography}{9}\small
+\bibitem{dijkstra1959} E.~W.~Dijkstra. A note on two problems in connexion with graphs. \emph{Numerische Mathematik} 1:269--271, 1959.
+  \href{https://doi.org/10.1007/BF01386390}{doi:10.1007/BF01386390}
+\bibitem{meyer2003} U.~Meyer and P.~Sanders. $\Delta$-stepping: a parallelizable shortest path algorithm. \emph{Journal of Algorithms} 49(1):114--152, 2003.
+  \href{https://doi.org/10.1016/S0196-6774(03)00076-2}{doi:10.1016/S0196-6774(03)00076-2}
+\bibitem{davidson2014} A.~Davidson, S.~Baxter, M.~Garland and J.~D.~Owens. Work-efficient parallel GPU methods for single-source shortest paths. \emph{IPDPS}, 349--359, 2014.
+  \href{https://doi.org/10.1109/IPDPS.2014.45}{doi:10.1109/IPDPS.2014.45}
+\bibitem{dong2021} X.~Dong, Y.~Gu, Y.~Sun and Y.~Zhang. Efficient stepping algorithms and implementations for parallel shortest paths. \emph{SPAA}, 184--197, 2021.
+  \href{https://doi.org/10.1145/3409964.3461782}{doi:10.1145/3409964.3461782}
+\bibitem{gunrock2017} Y.~Wang et al. Gunrock: GPU graph analytics. \emph{ACM Transactions on Parallel Computing} 4(1):1--49, 2017.
+  \href{https://doi.org/10.1145/3108140}{doi:10.1145/3108140}
+\bibitem{merrill2012} D.~Merrill, M.~Garland and A.~Grimshaw. Scalable GPU graph traversal. \emph{PPoPP} (ACM SIGPLAN Notices 47(8)), 117--128, 2012.
+  \href{https://doi.org/10.1145/2370036.2145832}{doi:10.1145/2370036.2145832}
+\bibitem{emogi2020} S.~W.~Min et al. EMOGI: efficient memory-access for out-of-memory graph-traversal in GPUs. \emph{PVLDB} 14(2):114--127, 2020.
+  \href{https://doi.org/10.14778/3425879.3425883}{doi:10.14778/3425879.3425883}
+\bibitem{subway2020} A.~H.~N.~Sabet, Z.~Zhao and R.~Gupta. Subway: minimizing data transfer during out-of-GPU-memory graph processing. \emph{EuroSys}, 2020.
+  \href{https://doi.org/10.1145/3342195.3387537}{doi:10.1145/3342195.3387537}
+\bibitem{hytgraph2023} Q.~Wang et al. HyTGraph: GPU-accelerated graph processing with hybrid transfer management. \emph{ICDE}, 558--571, 2023.
+  \href{https://doi.org/10.1109/ICDE55515.2023.00049}{doi:10.1109/ICDE55515.2023.00049}
+\end{thebibliography}
+
+% =====================================================================
+\appendix
+\section{All ablation times}
+\label{sec:app-abl}
+
+\begin{table}[!htbp]
+\centering\small
+\setlength{\tabcolsep}{4pt}
+\caption{Ablation times (ms; mean over 4 sources of the median of 3 runs). ``no pers.'': without the persistent kernel; ``no wide'': without
+wide launches; ``no tiers'': one thread per vertex; ``no defer'': all edges relaxed in every pass; ``no leaf'': leaf pruning off;
+``$p$-windows'': $p$-stepping windows instead of $\Delta$.}
+\label{tab:abl-ms}
+\input{tables/ablation_ms.tex}
+\end{table}
+
+\end{document}

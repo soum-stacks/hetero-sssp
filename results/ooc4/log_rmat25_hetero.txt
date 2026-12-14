@@ -1,0 +1,28 @@
+GPU: NVIDIA RTX A5000  SMs=64  CC=8.6  mem=25.4 GB (free 25.2)  host threads=32
+[rmat] scale=25 ef=16 sym=1: n=33554432, generating 536870912 edges
+[rmat] pass1 done (4119.3 ms), raw directed edges=1073734862 (8.59 GB)
+[mem] pinned+mapped host adjacency: 8.59 GB (2371.8 ms)
+[rmat] pass2 done (11654.8 ms)
+[rmat] CSR n=33554432 m=1047219254 (8.38 GB adjacency) in 17104.5 ms
+Graph rmat25_ef16: n=33554432 m=1047219254 (directed edges) avg_deg=31.21 max_deg=638307 isolated=16492531 w=[0.100..1.000] mean 0.549  load 17129 ms, stats 4.8 ms
+Sources: 1264323
+Persistent executor: available (2 of max 4 blocks/SM x 64 SMs x 256 threads)
+
+=== rmat25_ef16  mem=device  src=1264323  class=SOCIAL depth=2 growth=152.75 leaves=0.24 probe=0.246 ms  mode=delta delta0=0.3930 par_lo=32768 red_hi=1.5 leafprune=1
+  Hetero-SSSP                 215.616 ms  (solve 215.370 + probe 0.246, min 214.439) passes=19 relax=14 buckets=5 persist=11/19 launches=5 edges=1121.51M upd=32.45M delta=0.393->0.7676 OK
+[hybrid] device holds vertices [0,33554432) = 100.0% of edges (8.38 GB); host holds 0.00 GB
+
+=== rmat25_ef16  mem=hybrid  src=1264323  class=SOCIAL depth=2 growth=152.75 leaves=0.24 probe=0.255 ms  mode=delta delta0=0.3930 par_lo=32768 red_hi=1.5 leafprune=1
+  Hetero-SSSP                 217.531 ms  (solve 217.276 + probe 0.255, min 216.342) passes=19 relax=14 buckets=5 persist=11/19 launches=5 edges=1121.55M upd=32.46M delta=0.393->0.7676 OK
+
+=== rmat25_ef16  mem=zerocopy  src=1264323  class=SOCIAL depth=2 growth=152.75 leaves=0.24 probe=0.250 ms  mode=delta delta0=0.3930 par_lo=32768 red_hi=1.5 leafprune=1
+  Hetero-SSSP                1128.518 ms  (solve 1128.268 + probe 0.250, min 1127.766) passes=19 relax=14 buckets=5 persist=11/19 launches=5 edges=1121.54M upd=32.41M delta=0.393->0.7676 OK
+
+=== rmat25_ef16  mem=uvm  src=1264323  class=SOCIAL depth=2 growth=152.75 leaves=0.24 probe=0.308 ms  mode=delta delta0=0.3930 par_lo=32768 red_hi=1.5 leafprune=1
+  Hetero-SSSP                 215.998 ms  (solve 215.690 + probe 0.308, min 215.356) passes=19 relax=14 buckets=5 persist=11/19 launches=5 edges=1121.53M upd=32.43M delta=0.393->0.7676 OK
+
+==== SUMMARY rmat25_ef16 (n=33554432, m=1047219254): mean over 1 sources of the median time ====
+  Hetero-SSSP|device                      215.616 ms   (Hetero-SSSP speedup 1.00x)
+  Hetero-SSSP|hybrid                      217.531 ms   (Hetero-SSSP speedup 1.01x)
+  Hetero-SSSP|uvm                         215.998 ms   (Hetero-SSSP speedup 1.00x)
+  Hetero-SSSP|zerocopy                   1128.518 ms   (Hetero-SSSP speedup 5.23x)

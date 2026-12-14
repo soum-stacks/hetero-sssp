@@ -1,0 +1,11 @@
+[rmat] scale=27 ef=16 sym=1: n=134217728, generating 2147483648 edges
+[rmat] pass1 done (17938.7 ms), raw directed edges=4294956442 (34.36 GB)
+[rmat] pass2 done (46793.7 ms)
+[rmat] CSR n=134217728 m=4223298634 (33.79 GB adjacency) in 69654.6 ms
+[EMOGI/sssp.cu] graph rmat27_ef16: n=134217728 m=4223298634  mem=zerocopy type=2  weights=round(w*1000)
+  EMOGI src=68373187 run 0: 8 iterations, 3346.743 ms (warm-up)
+  certificate: OK (reached 63038607)
+  EMOGI src=68373187 run 1: 8 iterations, 3346.008 ms
+  EMOGI src=68373187 run 2: 8 iterations, 3342.459 ms
+  EMOGI src=68373187 run 3: 8 iterations, 3343.684 ms
+  EMOGI src=68373187: median 3343.684 ms over 3 runs (8 iterations)

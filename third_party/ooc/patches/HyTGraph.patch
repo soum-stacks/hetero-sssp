@@ -1,0 +1,132 @@
+diff -ruN HyTGraph.orig/CMakeLists.txt HyTGraph/CMakeLists.txt
+--- HyTGraph.orig/CMakeLists.txt	2026-12-15 00:45:43.099913592 +0530
++++ HyTGraph/CMakeLists.txt	2026-12-11 22:18:23.414053667 +0530
+@@ -12,19 +12,23 @@
+ link_directories(${PROJECT_BINARY_DIR}/deps/gflags/lib)
+ 
+ # CUB
+-include_directories(${PROJECT_SOURCE_DIR}/deps/cub)
++# toolkit CUB is used (CUDA >= 11)
+ 
+ # JSON
+ include_directories(${PROJECT_SOURCE_DIR}/deps/json)
+ ############## BUILD ##############
+ 
+-set(EXTRA_LIBS gflags pthread ${CUDA_TOOLKIT_TARGET_DIR}/lib64/stubs/libcuda.so ${CUDA_TOOLKIT_TARGET_DIR}/lib64/libnvToolsExt.so)
++find_library(NVTX_LIB nvToolsExt PATHS ${CUDA_TOOLKIT_ROOT_DIR}/lib64 ${CUDA_TOOLKIT_TARGET_DIR}/lib64 /usr/lib/x86_64-linux-gnu)
++if (NOT NVTX_LIB)
++    set(NVTX_LIB "")
++endif ()
++set(EXTRA_LIBS gflags pthread ${CUDA_CUDA_LIBRARY} ${NVTX_LIB})
+ 
+ if (CMAKE_BUILD_TYPE STREQUAL "Debug")
+     message("Debug mode")
+-    set(CUDA_NVCC_FLAGS ${CUDA_NVCC_FLAGS};-gencode;arch=compute_35,code=sm_35;-gencode;arch=compute_37,code=sm_37;-gencode;arch=compute_50,code=sm_50;-gencode;arch=compute_52,code=sm_52;-gencode;arch=compute_52,code=compute_52;-gencode;arch=compute_60,code=sm_60;-gencode;arch=compute_61,code=sm_61;-g;-lineinfo;-Xcompiler;-ggdb;-std=c++11 -O3)
++    set(CUDA_NVCC_FLAGS ${CUDA_NVCC_FLAGS};-gencode;arch=compute_86,code=sm_86;-g;-lineinfo;-Xcompiler;-ggdb;-std=c++11 -O3)
+ else ()
+-    set(CUDA_NVCC_FLAGS ${CUDA_NVCC_FLAGS};-gencode;arch=compute_35,code=sm_35;-gencode;arch=compute_37,code=sm_37;-gencode;arch=compute_50,code=sm_50;-gencode;arch=compute_52,code=sm_52;-gencode;arch=compute_52,code=compute_52;-gencode;arch=compute_60,code=sm_60;-gencode;arch=compute_61,code=sm_61;-O3;-DNDEBUG;-Xcompiler;-DNDEBUG;-std=c++11 -O3)
++    set(CUDA_NVCC_FLAGS ${CUDA_NVCC_FLAGS};-gencode;arch=compute_86,code=sm_86;-O3;-DNDEBUG;-Xcompiler;-DNDEBUG;-std=c++11 -O3)
+ endif ()
+ 
+ set(CUDA_PROPAGATE_HOST_FLAGS OFF)
+@@ -36,6 +40,15 @@
+ 
+ include_directories(${PROJECT_SOURCE_DIR} ${PROJECT_SOURCE_DIR}/include)
+ 
++# [hetero_sssp patch] optional in-memory graph hand-over from hetero_sssp ("-format hsg")
++if (HSG_ROOT)
++    message("-- hetero_sssp graph loader: ${HSG_ROOT}")
++    include_directories(${HSG_ROOT}/src)
++    add_definitions(-DHSG_EXT)
++    set(CMAKE_CXX_FLAGS "${CMAKE_CXX_FLAGS} -fopenmp")
++    set(EXTRA_LIBS ${EXTRA_LIBS} ${HSG_ROOT}/bin/libextgraph.a gomp)
++endif ()
++
+ # hybrid apps
+ cuda_add_executable(hybrid_pr src/utils/parser.cpp src/utils/utils.cpp src/utils/to_json.cpp #src/groute/graphs/csr_graph.cpp
+        samples/hybrid_pr/hybrid_pr.cu
+diff -ruN HyTGraph.orig/samples/hybrid_sssp/hybrid_sssp.cu HyTGraph/samples/hybrid_sssp/hybrid_sssp.cu
+--- HyTGraph.orig/samples/hybrid_sssp/hybrid_sssp.cu	2026-12-15 00:45:43.123574945 +0530
++++ HyTGraph/samples/hybrid_sssp/hybrid_sssp.cu	2026-12-11 22:18:23.415072396 +0530
+@@ -184,6 +184,14 @@
+             const_cast<sepgraph::graphs::GraphDatum<distance_t, distance_t, distance_t> &>(engine.GetGraphDatum()).m_csr_edge_weight_datum.GetHostDataPtr();
+ 
+     bool success = true;
++#ifdef HSG_EXT
++    {   // [hetero_sssp patch] verify with hetero_sssp's optimality certificate
++        extern int HsgCertify(const uint32_t *dist, long long src, long long *reached);
++        long long reached = 0;
++        int c = HsgCertify(distances.data(), (long long) source_node, &reached);
++        if (c >= 0) printf("HSG_CERT %s reached=%lld source=%lld\n", c ? "OK" : "WRONG", reached, (long long) source_node);
++    }
++#endif
+     if (FLAGS_check)
+     {
+         auto regression = SSSPHostNaive(engine.CSRGraph(), p_weight_datum, source_node);
+diff -ruN HyTGraph.orig/src/utils/utils.cpp HyTGraph/src/utils/utils.cpp
+--- HyTGraph.orig/src/utils/utils.cpp	2026-12-15 00:45:43.123832613 +0530
++++ HyTGraph/src/utils/utils.cpp	2026-12-11 22:19:09.523064816 +0530
+@@ -36,6 +36,52 @@
+ 
+ std::map<std::string, graph_t *> g_cachedGraphs;
+ 
++#ifdef HSG_EXT
++// [hetero_sssp patch] "-format hsg": take the graph straight from hetero_sssp's loader
++// (graphfile = rmat:S:EF | file.hsg | SNAP .txt | DIMACS .gr), with the same weights
++// quantised to round(w * HSG_WSCALE) (default 1000) and the same sources. No file is written.
++#include "ext_api.hpp"
++#include <cstdint>
++#include <climits>
++graph_t *CreateGraph(void);   // defined in parser.cpp
++static graph_t *g_hsg_graph = nullptr;
++static graph_t *HsgGraphT(const std::string &spec)
++{
++    const char *ws = getenv("HSG_WSCALE"), *sd = getenv("HSG_SEED"), *cd = getenv("HSG_CACHE_DIR");
++    ExtCSR e;
++    if (!ext_load(spec.c_str(), sd ? strtoull(sd, nullptr, 10) : 42, ws ? (float) atof(ws) : 1000.f, "", 1, cd ? cd : "", &e))
++    {
++        fprintf(stderr, "hsg: cannot load %s\n", spec.c_str());
++        exit(1);
++    }
++    if (e.n >= (int64_t) UINT32_MAX || e.m >= (int64_t) UINT32_MAX) { fprintf(stderr, "hsg: graph exceeds 32-bit ids\n"); exit(1); }
++    graph_t *graph = CreateGraph();
++    graph->nvtxs = (idx_t) e.n; graph->nedges = (uint64_t) e.m;
++    graph->readvw = false; graph->readew = true;
++    graph->xadj = (uint64_t *) malloc((e.n + 1) * sizeof(uint64_t));
++    graph->adjncy = (idx_t *) malloc(e.m * sizeof(idx_t));
++    graph->adjwgt = (idx_t *) malloc(e.m * sizeof(idx_t));
++#pragma omp parallel for schedule(static)
++    for (int64_t u = 0; u <= e.n; ++u) graph->xadj[u] = (uint64_t) e.row[u];
++#pragma omp parallel for schedule(static)
++    for (int64_t k = 0; k < e.m; ++k) { graph->adjncy[k] = (idx_t) e.adj[k].v; graph->adjwgt[k] = (idx_t) e.adj[k].w; }
++    printf("hsg: %s n=%lld m=%lld, default source %lld\n", e.name.c_str(), (long long) e.n, (long long) e.m, (long long) e.sources[0]);
++    ext_release(&e);
++    g_hsg_graph = graph;
++    return graph;
++}
++// certificate for the patched hybrid_sssp sample: 1 = exact, 0 = wrong, -1 = no hsg graph
++int HsgCertify(const uint32_t *dist, long long src, long long *reached)
++{
++    if (!g_hsg_graph) return -1;
++    int64_t r = 0;
++    bool ok = ext_certify<uint64_t, idx_t, idx_t, uint32_t>((int64_t) g_hsg_graph->nvtxs, g_hsg_graph->xadj, g_hsg_graph->adjncy,
++                                                           g_hsg_graph->adjwgt, dist, (int64_t) src, (uint32_t) UINT32_MAX, &r);
++    *reached = r;
++    return ok ? 1 : 0;
++}
++#endif
++
+ graph_t *GetCachedGraph(const std::string &graphfile, const std::string &format,const idx_t weight_num)
+ {
+     auto it = g_cachedGraphs.find(graphfile);
+@@ -52,6 +98,10 @@
+             graph = ReadGraphMarket((char *) graphfile.c_str());
+         else if(format == "market_big")
+             graph = ReadGraphMarket_bigdata((char *) graphfile.c_str(), weight_num);
++#ifdef HSG_EXT
++        else if (format == "hsg")
++            graph = HsgGraphT(graphfile);
++#endif
+         else
+         {
+             fprintf(stderr, "unsupported graph format\n");
